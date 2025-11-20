@@ -40,7 +40,7 @@ const icons: Record<string, any> = {
 export default function ProductSelector() {
   const searchString = useSearch();
   const params = new URLSearchParams(searchString);
-  const dealId = params.get("dealId") || "DEMO-DEAL-123";
+  const contactId = params.get("contactId") || "DEMO-CONTACT-123";
 
   // Navigation State
   const [level1, setLevel1] = useState<Category | null>(null);
@@ -135,7 +135,7 @@ export default function ProductSelector() {
 
   const handleSave = () => {
     console.log("Saving to HubSpot:", {
-      dealId,
+      contactId,
       products: selectedProducts,
       customRequest: categorizedResult
     });
@@ -145,7 +145,7 @@ export default function ProductSelector() {
       categorizedResult ? `Sonderwunsch: ${categorizedResult.proposedName} (${categorizedResult.category} > ${categorizedResult.subcategory})` : null
     ].filter(Boolean).join("\n");
 
-    alert(`Gespeichert für Deal ${dealId}:\n\n${summary}`);
+    alert(`Gespeichert für Contact ${contactId}:\n\n${summary}`);
   };
 
   const hasSelection = selectedProducts.length > 0 || !!categorizedResult;
