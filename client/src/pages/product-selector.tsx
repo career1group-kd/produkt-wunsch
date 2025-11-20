@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import { useSearch } from "wouter";
 import { motion, AnimatePresence } from "framer-motion";
 import { 
@@ -12,19 +12,20 @@ import {
   ArrowLeft,
   Search,
   LayoutGrid,
-  Plus,
   X,
-  MessageSquarePlus
+  MessageSquarePlus,
+  Wand2,
+  Loader2
 } from "lucide-react";
 import { productHierarchy, Category } from "@/lib/products";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { ScrollArea } from "@/components/ui/scroll-area";
-import { Separator } from "@/components/ui/separator";
 import { Badge } from "@/components/ui/badge";
-import { Card } from "@/components/ui/card";
 import { Textarea } from "@/components/ui/textarea";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogFooter } from "@/components/ui/dialog";
+import { Label } from "@/components/ui/label";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 
 const icons: Record<string, any> = {
   Briefcase,
@@ -45,8 +46,15 @@ export default function ProductSelector() {
   
   // Selection State (Multi-select)
   const [selectedProducts, setSelectedProducts] = useState<string[]>([]);
-  const [customRequest, setCustomRequest] = useState("");
+  
+  // Custom Request State
   const [isCustomRequestOpen, setIsCustomRequestOpen] = useState(false);
+  const [customRequestText, setCustomRequestText] = useState("");
+  const [isCategorizing, setIsCategorizing] = useState(false);
+  const [categorizedResult, setCategorizedResult] = useState<{
+    proposedName: string;
+    category: string;
+  } | null>(null);
   
   const [searchTerm, setSearchTerm] = useState("");
   
@@ -80,28 +88,50 @@ export default function ProductSelector() {
     setLevel1(null);
     setLevel2(null);
     setSelectedProducts([]);
-    setCustomRequest("");
+    setCustomRequestText("");
+    setCategorizedResult(null);
     setSearchTerm("");
   };
 
+  const handleCategorize = () => {
+    if (!customRequestText.trim()) return;
+    
+    setIsCategorizing(true);
+    
+    // Simulate AI Categorization delay
+    setTimeout(() => {
+      setIsCategorizing(false);
+      setCategorizedResult({
+        proposedName: customRequestText, // Default to input text, could be refined
+        category: "Spezialisierungen" // Default category
+      });
+    }, 1500);
+  };
+
+  const handleSaveCustomRequest = () => {
+    if (categorizedResult) {
+      // Add to selection (simulating adding a new temporary product)
+      // In a real app, this would probably go to a separate list or create a real product
+      setIsCustomRequestOpen(false);
+    }
+  };
+
   const handleSave = () => {
-    // In a real app, this would send data to HubSpot
     console.log("Saving to HubSpot:", {
       dealId,
       products: selectedProducts,
-      customRequest
+      customRequest: categorizedResult
     });
     
     const summary = [
       ...selectedProducts,
-      customRequest ? `Sonderwunsch: ${customRequest}` : null
+      categorizedResult ? `Sonderwunsch: ${categorizedResult.proposedName} (${categorizedResult.category})` : null
     ].filter(Boolean).join("\n");
 
-    // Simulate success UI
     alert(`Gespeichert für Deal ${dealId}:\n\n${summary}`);
   };
 
-  const hasSelection = selectedProducts.length > 0 || customRequest.length > 0;
+  const hasSelection = selectedProducts.length > 0 || !!categorizedResult;
 
   return (
     <div className="min-h-screen bg-background text-foreground font-sans selection:bg-primary/10 pb-32">
@@ -136,7 +166,10 @@ export default function ProductSelector() {
         {/* Custom Request Button (Always visible at top level or search) */}
         {(!level1 && !searchTerm) && (
           <div className="mb-6">
-             <Dialog open={isCustomRequestOpen} onOpenChange={setIsCustomRequestOpen}>
+             <Dialog open={isCustomRequestOpen} onOpenChange={(open) => {
+               if (!open && !categorizedResult) setCustomRequestText(""); // Clear if closed without saving
+               setIsCustomRequestOpen(open);
+             }}>
               <DialogTrigger asChild>
                 <button className="w-full flex items-center justify-between p-4 rounded-xl border border-dashed border-border hover:border-primary/50 hover:bg-primary/5 transition-all group text-left">
                   <div className="flex items-center gap-3">
@@ -151,23 +184,95 @@ export default function ProductSelector() {
                   <ChevronRight className="h-4 w-4 text-muted-foreground group-hover:text-primary" />
                 </button>
               </DialogTrigger>
-              <DialogContent>
+              <DialogContent className="sm:max-w-[500px] bg-background z-50">
                 <DialogHeader>
                   <DialogTitle>Individueller Produktwunsch</DialogTitle>
                 </DialogHeader>
-                <div className="py-4">
-                  <Textarea 
-                    placeholder="Beschreiben Sie den gewünschten Kurs oder das Thema..." 
-                    className="min-h-[150px]"
-                    value={customRequest}
-                    onChange={(e) => setCustomRequest(e.target.value)}
-                  />
-                  <p className="text-xs text-muted-foreground mt-2">
-                    Dieser Wunsch wird geprüft und entsprechend klassifiziert.
-                  </p>
+                
+                <div className="py-4 space-y-6">
+                  {/* Step 1: Input */}
+                  <div className="space-y-2">
+                    <Label htmlFor="request-text">Was wird gewünscht?</Label>
+                    <Textarea 
+                      id="request-text"
+                      placeholder="Beschreiben Sie den gewünschten Kurs oder das Thema..." 
+                      className="min-h-[100px] resize-none"
+                      value={customRequestText}
+                      onChange={(e) => setCustomRequestText(e.target.value)}
+                      disabled={!!categorizedResult}
+                    />
+                    {!categorizedResult && (
+                      <Button 
+                        onClick={handleCategorize} 
+                        disabled={!customRequestText.trim() || isCategorizing}
+                        className="w-full mt-2"
+                        variant="secondary"
+                      >
+                        {isCategorizing ? (
+                          <>
+                            <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                            Analysiere...
+                          </>
+                        ) : (
+                          <>
+                            <Wand2 className="mr-2 h-4 w-4" />
+                            Kategorisieren
+                          </>
+                        )}
+                      </Button>
+                    )}
+                  </div>
+
+                  {/* Step 2: Categorization Result */}
+                  {categorizedResult && (
+                    <motion.div 
+                      initial={{ opacity: 0, height: 0 }}
+                      animate={{ opacity: 1, height: "auto" }}
+                      className="space-y-4 pt-4 border-t"
+                    >
+                      <div className="grid gap-4">
+                        <div className="space-y-2">
+                          <Label htmlFor="proposed-name">Vorgeschlagener Name</Label>
+                          <Input 
+                            id="proposed-name"
+                            value={categorizedResult.proposedName}
+                            onChange={(e) => setCategorizedResult({...categorizedResult, proposedName: e.target.value})}
+                          />
+                        </div>
+                        
+                        <div className="space-y-2">
+                          <Label htmlFor="category">Kategorie</Label>
+                          <Select 
+                            value={categorizedResult.category} 
+                            onValueChange={(val) => setCategorizedResult({...categorizedResult, category: val})}
+                          >
+                            <SelectTrigger>
+                              <SelectValue />
+                            </SelectTrigger>
+                            <SelectContent className="z-[60]">
+                              {productHierarchy.map(cat => (
+                                <SelectItem key={cat.id} value={cat.label}>
+                                  {cat.label}
+                                </SelectItem>
+                              ))}
+                              <SelectItem value="Sonstiges">Sonstiges</SelectItem>
+                            </SelectContent>
+                          </Select>
+                        </div>
+                      </div>
+                    </motion.div>
+                  )}
                 </div>
+
                 <DialogFooter>
-                  <Button onClick={() => setIsCustomRequestOpen(false)}>Übernehmen</Button>
+                   {categorizedResult ? (
+                      <div className="flex gap-2 w-full">
+                        <Button variant="outline" className="flex-1" onClick={() => setCategorizedResult(null)}>Zurück</Button>
+                        <Button className="flex-1" onClick={handleSaveCustomRequest}>Übernehmen</Button>
+                      </div>
+                   ) : (
+                     <Button variant="ghost" onClick={() => setIsCustomRequestOpen(false)}>Abbrechen</Button>
+                   )}
                 </DialogFooter>
               </DialogContent>
             </Dialog>
@@ -405,7 +510,7 @@ export default function ProductSelector() {
                 
                 <div className="flex items-center justify-between border-b border-white/10 pb-3">
                   <div className="text-sm font-medium">
-                    {selectedProducts.length} Produkte + {customRequest ? "1 Freitext" : "0 Freitext"}
+                    {selectedProducts.length} Produkte + {categorizedResult ? "1 Freitext" : "0 Freitext"}
                   </div>
                   <Button 
                     onClick={handleSave} 
@@ -426,11 +531,11 @@ export default function ProductSelector() {
                       </button>
                     </Badge>
                   ))}
-                  {customRequest && (
+                  {categorizedResult && (
                     <Badge variant="outline" className="bg-white/10 text-white border-white/10 border-dashed whitespace-nowrap flex items-center gap-1 pr-1">
                       <MessageSquarePlus className="h-3 w-3 mr-1" />
-                      Freitext
-                      <button onClick={() => setCustomRequest("")} className="cursor-pointer hover:bg-white/20 rounded-full p-0.5 ml-1">
+                      {categorizedResult.proposedName}
+                      <button onClick={() => setCategorizedResult(null)} className="cursor-pointer hover:bg-white/20 rounded-full p-0.5 ml-1">
                         <X className="h-3 w-3" />
                       </button>
                     </Badge>
