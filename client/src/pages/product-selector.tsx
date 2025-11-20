@@ -11,7 +11,10 @@ import {
   GraduationCap, 
   ArrowLeft,
   Search,
-  LayoutGrid
+  LayoutGrid,
+  Plus,
+  X,
+  MessageSquarePlus
 } from "lucide-react";
 import { productHierarchy, Category } from "@/lib/products";
 import { Input } from "@/components/ui/input";
@@ -20,6 +23,8 @@ import { ScrollArea } from "@/components/ui/scroll-area";
 import { Separator } from "@/components/ui/separator";
 import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
+import { Textarea } from "@/components/ui/textarea";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogFooter } from "@/components/ui/dialog";
 
 const icons: Record<string, any> = {
   Briefcase,
@@ -37,7 +42,12 @@ export default function ProductSelector() {
   // Navigation State
   const [level1, setLevel1] = useState<Category | null>(null);
   const [level2, setLevel2] = useState<Category | null>(null);
-  const [selectedProduct, setSelectedProduct] = useState<string | null>(null);
+  
+  // Selection State (Multi-select)
+  const [selectedProducts, setSelectedProducts] = useState<string[]>([]);
+  const [customRequest, setCustomRequest] = useState("");
+  const [isCustomRequestOpen, setIsCustomRequestOpen] = useState(false);
+  
   const [searchTerm, setSearchTerm] = useState("");
   
   // Flattened items for search
@@ -54,10 +64,23 @@ export default function ProductSelector() {
     ? allProducts.filter(p => p.item.toLowerCase().includes(searchTerm.toLowerCase()))
     : [];
 
+  const toggleProduct = (product: string) => {
+    setSelectedProducts(prev => 
+      prev.includes(product) 
+        ? prev.filter(p => p !== product)
+        : [...prev, product]
+    );
+  };
+
+  const removeProduct = (product: string) => {
+    setSelectedProducts(prev => prev.filter(p => p !== product));
+  };
+
   const handleReset = () => {
     setLevel1(null);
     setLevel2(null);
-    setSelectedProduct(null);
+    setSelectedProducts([]);
+    setCustomRequest("");
     setSearchTerm("");
   };
 
@@ -65,28 +88,34 @@ export default function ProductSelector() {
     // In a real app, this would send data to HubSpot
     console.log("Saving to HubSpot:", {
       dealId,
-      category: level1?.label,
-      subcategory: level2?.label,
-      product: selectedProduct
+      products: selectedProducts,
+      customRequest
     });
     
+    const summary = [
+      ...selectedProducts,
+      customRequest ? `Sonderwunsch: ${customRequest}` : null
+    ].filter(Boolean).join("\n");
+
     // Simulate success UI
-    alert(`Gespeichert für Deal ${dealId}:\n${selectedProduct}`);
+    alert(`Gespeichert für Deal ${dealId}:\n\n${summary}`);
   };
 
+  const hasSelection = selectedProducts.length > 0 || customRequest.length > 0;
+
   return (
-    <div className="min-h-screen bg-background text-foreground font-sans selection:bg-primary/10">
+    <div className="min-h-screen bg-background text-foreground font-sans selection:bg-primary/10 pb-32">
       <div className="max-w-3xl mx-auto p-4 md:p-6 lg:p-8">
         
         {/* Header / Context */}
         <header className="mb-8 flex items-center justify-between">
           <div>
-            <h1 className="text-2xl font-semibold tracking-tight">Produktwunsch erfassen</h1>
+            <h1 className="text-2xl font-semibold tracking-tight">Produktwünsche erfassen</h1>
             <p className="text-muted-foreground text-sm mt-1">
               Deal ID: <span className="font-mono text-xs bg-muted px-1.5 py-0.5 rounded">{dealId}</span>
             </p>
           </div>
-          {(level1 || searchTerm) && (
+          {(level1 || searchTerm || hasSelection) && (
             <Button variant="ghost" size="sm" onClick={handleReset} className="text-muted-foreground hover:text-foreground">
               Zurücksetzen
             </Button>
@@ -104,6 +133,47 @@ export default function ProductSelector() {
           />
         </div>
 
+        {/* Custom Request Button (Always visible at top level or search) */}
+        {(!level1 && !searchTerm) && (
+          <div className="mb-6">
+             <Dialog open={isCustomRequestOpen} onOpenChange={setIsCustomRequestOpen}>
+              <DialogTrigger asChild>
+                <button className="w-full flex items-center justify-between p-4 rounded-xl border border-dashed border-border hover:border-primary/50 hover:bg-primary/5 transition-all group text-left">
+                  <div className="flex items-center gap-3">
+                    <div className="h-10 w-10 rounded-full bg-muted flex items-center justify-center group-hover:bg-primary/10 group-hover:text-primary transition-colors">
+                      <MessageSquarePlus className="h-5 w-5" />
+                    </div>
+                    <div>
+                      <div className="font-medium">Nichts passendes gefunden?</div>
+                      <div className="text-sm text-muted-foreground">Freitextwunsch erfassen</div>
+                    </div>
+                  </div>
+                  <ChevronRight className="h-4 w-4 text-muted-foreground group-hover:text-primary" />
+                </button>
+              </DialogTrigger>
+              <DialogContent>
+                <DialogHeader>
+                  <DialogTitle>Individueller Produktwunsch</DialogTitle>
+                </DialogHeader>
+                <div className="py-4">
+                  <Textarea 
+                    placeholder="Beschreiben Sie den gewünschten Kurs oder das Thema..." 
+                    className="min-h-[150px]"
+                    value={customRequest}
+                    onChange={(e) => setCustomRequest(e.target.value)}
+                  />
+                  <p className="text-xs text-muted-foreground mt-2">
+                    Dieser Wunsch wird geprüft und entsprechend klassifiziert.
+                  </p>
+                </div>
+                <DialogFooter>
+                  <Button onClick={() => setIsCustomRequestOpen(false)}>Übernehmen</Button>
+                </DialogFooter>
+              </DialogContent>
+            </Dialog>
+          </div>
+        )}
+
         {/* Main Content Area */}
         <div className="relative min-h-[400px]">
           <AnimatePresence mode="wait">
@@ -120,30 +190,46 @@ export default function ProductSelector() {
                 <h3 className="text-sm font-medium text-muted-foreground mb-4">Suchergebnisse</h3>
                 {filteredProducts.length > 0 ? (
                   <div className="grid gap-2">
-                    {filteredProducts.map((res, idx) => (
-                      <button
-                        key={idx}
-                        onClick={() => {
-                          setLevel1(res.path[0]);
-                          setLevel2(res.path[1]);
-                          setSelectedProduct(res.item);
-                          setSearchTerm("");
-                        }}
-                        className="flex items-center justify-between w-full p-4 rounded-lg border bg-card hover:border-primary/50 hover:shadow-sm transition-all text-left group"
-                      >
-                        <div>
-                          <div className="font-medium group-hover:text-primary transition-colors">{res.item}</div>
-                          <div className="text-xs text-muted-foreground mt-1 flex items-center gap-1">
-                            {res.path[0].label} <ChevronRight className="h-3 w-3" /> {res.path[1].label}
+                    {filteredProducts.map((res, idx) => {
+                      const isSelected = selectedProducts.includes(res.item);
+                      return (
+                        <button
+                          key={idx}
+                          onClick={() => toggleProduct(res.item)}
+                          className={`
+                            flex items-center justify-between w-full p-4 rounded-lg border transition-all text-left group
+                            ${isSelected ? "border-primary bg-primary/5" : "bg-card hover:border-primary/50"}
+                          `}
+                        >
+                          <div className="flex items-center gap-3">
+                             <div className={`
+                              h-5 w-5 rounded border flex items-center justify-center transition-colors
+                              ${isSelected ? "bg-primary border-primary text-primary-foreground" : "border-muted-foreground/30 bg-background"}
+                            `}>
+                              {isSelected && <Check className="h-3 w-3" />}
+                            </div>
+                            <div>
+                              <div className={`font-medium transition-colors ${isSelected ? "text-primary" : "group-hover:text-primary"}`}>
+                                {res.item}
+                              </div>
+                              <div className="text-xs text-muted-foreground mt-1 flex items-center gap-1">
+                                {res.path[0].label} <ChevronRight className="h-3 w-3" /> {res.path[1].label}
+                              </div>
+                            </div>
                           </div>
-                        </div>
-                        <ChevronRight className="h-4 w-4 text-muted-foreground opacity-0 group-hover:opacity-100 transition-opacity" />
-                      </button>
-                    ))}
+                        </button>
+                      );
+                    })}
                   </div>
                 ) : (
-                  <div className="text-center py-12 text-muted-foreground">
-                    Keine Ergebnisse gefunden.
+                  <div className="flex flex-col items-center justify-center py-12 text-muted-foreground gap-4">
+                    <p>Keine Standard-Produkte gefunden.</p>
+                    <Button variant="outline" onClick={() => {
+                      setSearchTerm("");
+                      setIsCustomRequestOpen(true);
+                    }}>
+                      Als Freitextwunsch erfassen
+                    </Button>
                   </div>
                 )}
               </motion.div>
@@ -160,12 +246,25 @@ export default function ProductSelector() {
               >
                 {productHierarchy.map((cat) => {
                   const Icon = cat.icon ? icons[cat.icon] : LayoutGrid;
+                  // Count selected items in this category tree
+                  const selectedCount = selectedProducts.filter(p => 
+                    cat.children?.some(c => c.items?.includes(p))
+                  ).length;
+
                   return (
                     <button
                       key={cat.id}
                       onClick={() => setLevel1(cat)}
-                      className="flex flex-col items-start p-6 rounded-xl border bg-card hover:border-primary/40 hover:shadow-md transition-all text-left group h-full"
+                      className={`
+                        relative flex flex-col items-start p-6 rounded-xl border transition-all text-left group h-full
+                        ${selectedCount > 0 ? "border-primary/40 bg-primary/5" : "bg-card hover:border-primary/40 hover:shadow-md"}
+                      `}
                     >
+                      {selectedCount > 0 && (
+                        <Badge className="absolute top-4 right-4 bg-primary text-primary-foreground pointer-events-none">
+                          {selectedCount}
+                        </Badge>
+                      )}
                       <div className="p-3 rounded-lg bg-primary/5 text-primary mb-4 group-hover:bg-primary/10 transition-colors">
                         <Icon className="h-6 w-6" />
                       </div>
@@ -202,28 +301,41 @@ export default function ProductSelector() {
                 </h2>
 
                 <div className="grid gap-3">
-                  {level1.children?.map((sub) => (
-                    <button
-                      key={sub.id}
-                      onClick={() => setLevel2(sub)}
-                      className="flex items-center justify-between w-full p-5 rounded-xl border bg-card hover:border-primary/40 hover:shadow-sm transition-all text-left group"
-                    >
-                      <div>
-                        <div className="font-medium text-lg group-hover:text-primary transition-colors">{sub.label}</div>
-                        <div className="text-sm text-muted-foreground mt-1">
-                          {sub.items?.length || 0} Kurse verfügbar
+                  {level1.children?.map((sub) => {
+                    const selectedCount = selectedProducts.filter(p => sub.items?.includes(p)).length;
+                    return (
+                      <button
+                        key={sub.id}
+                        onClick={() => setLevel2(sub)}
+                        className={`
+                          relative flex items-center justify-between w-full p-5 rounded-xl border transition-all text-left group
+                          ${selectedCount > 0 ? "border-primary/40 bg-primary/5" : "bg-card hover:border-primary/40 hover:shadow-sm"}
+                        `}
+                      >
+                        <div>
+                          <div className="font-medium text-lg group-hover:text-primary transition-colors flex items-center gap-2">
+                            {sub.label}
+                            {selectedCount > 0 && (
+                              <Badge variant="secondary" className="ml-2 text-xs h-5 px-1.5">
+                                {selectedCount} gewählt
+                              </Badge>
+                            )}
+                          </div>
+                          <div className="text-sm text-muted-foreground mt-1">
+                            {sub.items?.length || 0} Kurse verfügbar
+                          </div>
                         </div>
-                      </div>
-                      <div className="h-8 w-8 rounded-full bg-muted/50 flex items-center justify-center group-hover:bg-primary/10 group-hover:text-primary transition-colors">
-                        <ChevronRight className="h-4 w-4" />
-                      </div>
-                    </button>
-                  ))}
+                        <div className="h-8 w-8 rounded-full bg-muted/50 flex items-center justify-center group-hover:bg-primary/10 group-hover:text-primary transition-colors">
+                          <ChevronRight className="h-4 w-4" />
+                        </div>
+                      </button>
+                    );
+                  })}
                 </div>
               </motion.div>
             ) :
 
-            /* VIEW: Level 3 Items */
+            /* VIEW: Level 3 Items (Multi-select) */
             (
               <motion.div 
                 key="level3"
@@ -232,10 +344,7 @@ export default function ProductSelector() {
                 exit={{ opacity: 0, x: -20 }}
               >
                  <button 
-                  onClick={() => {
-                    setLevel2(null);
-                    setSelectedProduct(null);
-                  }}
+                  onClick={() => setLevel2(null)}
                   className="flex items-center text-sm text-muted-foreground hover:text-foreground mb-6 transition-colors"
                 >
                   <ArrowLeft className="h-4 w-4 mr-1" />
@@ -245,28 +354,28 @@ export default function ProductSelector() {
                 <h2 className="text-xl font-semibold mb-6 flex items-center gap-2 flex-wrap">
                   <span className="text-muted-foreground font-normal">{level2.label}</span>
                   <span className="text-muted-foreground">/</span>
-                  <span>Kurs wählen</span>
+                  <span>Kurse wählen</span>
                 </h2>
 
-                <ScrollArea className="h-[50vh] pr-4">
+                <ScrollArea className="h-[60vh] pr-4">
                   <div className="grid gap-2 pb-20">
                     {level2.items?.map((item) => {
-                      const isSelected = selectedProduct === item;
+                      const isSelected = selectedProducts.includes(item);
                       return (
                         <button
                           key={item}
-                          onClick={() => setSelectedProduct(item)}
+                          onClick={() => toggleProduct(item)}
                           className={`
                             relative flex items-center w-full p-4 rounded-lg border transition-all text-left
                             ${isSelected 
-                              ? "border-primary bg-primary/5 ring-1 ring-primary/20 z-10" 
+                              ? "border-primary bg-primary/5 z-10" 
                               : "border-border bg-card hover:border-primary/30 hover:bg-muted/30"
                             }
                           `}
                         >
                           <div className={`
-                            mr-4 flex-shrink-0 h-5 w-5 rounded-full border flex items-center justify-center
-                            ${isSelected ? "border-primary bg-primary text-primary-foreground" : "border-muted-foreground/30"}
+                            mr-4 flex-shrink-0 h-5 w-5 rounded border flex items-center justify-center transition-colors
+                            ${isSelected ? "bg-primary border-primary text-primary-foreground" : "border-muted-foreground/30 bg-background"}
                           `}>
                             {isSelected && <Check className="h-3 w-3" />}
                           </div>
@@ -283,23 +392,50 @@ export default function ProductSelector() {
           </AnimatePresence>
         </div>
 
-        {/* Footer Action Bar */}
+        {/* Footer Action Bar (Multi-select) */}
         <AnimatePresence>
-          {selectedProduct && (
+          {hasSelection && (
             <motion.div 
               initial={{ y: 100, opacity: 0 }}
               animate={{ y: 0, opacity: 1 }}
               exit={{ y: 100, opacity: 0 }}
-              className="fixed bottom-6 left-0 right-0 px-4 md:px-6 flex justify-center pointer-events-none"
+              className="fixed bottom-6 left-0 right-0 px-4 md:px-6 flex justify-center pointer-events-none z-50"
             >
-              <div className="bg-foreground text-background rounded-2xl shadow-2xl p-4 w-full max-w-2xl flex items-center justify-between pointer-events-auto">
-                <div className="pl-2">
-                  <div className="text-[10px] uppercase tracking-wider text-muted-foreground/80 font-semibold">Ausgewählt</div>
-                  <div className="font-medium line-clamp-1 mr-4">{selectedProduct}</div>
+              <div className="bg-foreground text-background rounded-2xl shadow-2xl p-4 w-full max-w-2xl flex flex-col pointer-events-auto gap-4">
+                
+                <div className="flex items-center justify-between border-b border-white/10 pb-3">
+                  <div className="text-sm font-medium">
+                    {selectedProducts.length} Produkte + {customRequest ? "1 Freitext" : "0 Freitext"}
+                  </div>
+                  <Button 
+                    onClick={handleSave} 
+                    size="sm" 
+                    className="cursor-pointer rounded-lg px-6 font-semibold shadow-none bg-primary text-primary-foreground hover:bg-primary/90"
+                  >
+                    Speichern
+                  </Button>
                 </div>
-                <Button onClick={handleSave} size="lg" className="rounded-xl px-8 font-semibold shadow-none cursor-pointer">
-                  Bestätigen
-                </Button>
+
+                {/* Mini summary list */}
+                <div className="flex gap-2 overflow-x-auto pb-1 scrollbar-none">
+                  {selectedProducts.map(p => (
+                    <Badge key={p} variant="outline" className="bg-white/10 text-white border-white/10 whitespace-nowrap flex items-center gap-1 pr-1">
+                      {p}
+                      <button onClick={() => removeProduct(p)} className="cursor-pointer hover:bg-white/20 rounded-full p-0.5 ml-1">
+                        <X className="h-3 w-3" />
+                      </button>
+                    </Badge>
+                  ))}
+                  {customRequest && (
+                    <Badge variant="outline" className="bg-white/10 text-white border-white/10 border-dashed whitespace-nowrap flex items-center gap-1 pr-1">
+                      <MessageSquarePlus className="h-3 w-3 mr-1" />
+                      Freitext
+                      <button onClick={() => setCustomRequest("")} className="cursor-pointer hover:bg-white/20 rounded-full p-0.5 ml-1">
+                        <X className="h-3 w-3" />
+                      </button>
+                    </Badge>
+                  )}
+                </div>
               </div>
             </motion.div>
           )}
