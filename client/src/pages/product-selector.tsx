@@ -17,7 +17,9 @@ import {
   Wand2,
   Loader2,
   Save,
-  Trash2
+  Trash2,
+  ChevronDown,
+  ChevronUp
 } from "lucide-react";
 import { productHierarchy, Category } from "@/lib/products";
 import { Input } from "@/components/ui/input";
@@ -28,7 +30,6 @@ import { Textarea } from "@/components/ui/textarea";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogFooter } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 
 const icons: Record<string, any> = {
   Briefcase,
@@ -62,6 +63,7 @@ export default function ProductSelector() {
   
   const [searchTerm, setSearchTerm] = useState("");
   const [isLoading, setIsLoading] = useState(true);
+  const [isSelectionExpanded, setIsSelectionExpanded] = useState(false);
   
   // Flattened items for search
   const allProducts = productHierarchy.flatMap(l1 => 
@@ -482,7 +484,7 @@ export default function ProductSelector() {
                           <div className="flex items-center gap-3">
                              <div className={`
                               h-5 w-5 rounded border flex items-center justify-center transition-colors
-                              ${isSelected ? "bg-primary border-primary text-primary-foreground" : "border-muted-foreground/30 bg-background"}
+                              ${isSelected ? "bg-primary border-primary text-primary-foreground" : "border-muted-foreground/30 bg-white dark:bg-zinc-900"}
                             `}>
                               {isSelected && <Check className="h-3 w-3" />}
                             </div>
@@ -659,7 +661,7 @@ export default function ProductSelector() {
                         >
                           <div className={`
                             mr-4 flex-shrink-0 h-5 w-5 rounded border flex items-center justify-center transition-colors
-                            ${isSelected ? "bg-primary border-primary text-primary-foreground" : "border-muted-foreground/30 bg-background"}
+                            ${isSelected ? "bg-primary border-primary text-primary-foreground" : "border-muted-foreground/30 bg-white dark:bg-zinc-900"}
                           `}>
                             {isSelected && <Check className="h-3 w-3" />}
                           </div>
@@ -714,49 +716,56 @@ export default function ProductSelector() {
                 </div>
 
                 {/* Selection Accordion */}
-                <Accordion type="single" collapsible className="w-full">
-                  <AccordionItem value="selection" className="border-0">
-                    <AccordionTrigger className="text-sm text-white hover:text-white/80 py-2 hover:no-underline">
-                      Auswahl anzeigen
-                    </AccordionTrigger>
-                    <AccordionContent className="pb-2">
-                      <div className="space-y-2 mt-2">
-                        {selectedProducts.map(p => (
-                          <div 
-                            key={p} 
-                            className="flex items-center justify-between bg-white/10 rounded-lg px-3 py-2 text-sm text-white group hover:bg-white/20 transition-colors"
+                <div className="w-full">
+                  <button 
+                    onClick={() => setIsSelectionExpanded(!isSelectionExpanded)}
+                    className="w-full flex items-center justify-between text-sm text-white hover:text-white/80 py-2 transition-colors"
+                  >
+                    <span>Auswahl anzeigen</span>
+                    {isSelectionExpanded ? (
+                      <ChevronUp className="h-4 w-4" />
+                    ) : (
+                      <ChevronDown className="h-4 w-4" />
+                    )}
+                  </button>
+                  
+                  {isSelectionExpanded && (
+                    <div className="space-y-2 mt-2 pb-2">
+                      {selectedProducts.map(p => (
+                        <div 
+                          key={p} 
+                          className="flex items-center justify-between bg-white/10 rounded-lg px-3 py-2 text-sm text-white group hover:bg-white/20 transition-colors"
+                        >
+                          <span className="flex-1">{p}</span>
+                          <button 
+                            onClick={() => removeProduct(p)} 
+                            className="ml-2 p-1 hover:bg-white/20 rounded transition-colors"
+                            data-testid={`remove-${p}`}
                           >
-                            <span className="flex-1">{p}</span>
-                            <button 
-                              onClick={() => removeProduct(p)} 
-                              className="ml-2 p-1 hover:bg-white/20 rounded transition-colors"
-                              data-testid={`remove-${p}`}
-                            >
-                              <Trash2 className="h-4 w-4" />
-                            </button>
+                            <Trash2 className="h-4 w-4" />
+                          </button>
+                        </div>
+                      ))}
+                      {categorizedResult && (
+                        <div 
+                          className="flex items-center justify-between bg-white/10 border border-dashed border-white/20 rounded-lg px-3 py-2 text-sm text-white group hover:bg-white/20 transition-colors"
+                        >
+                          <div className="flex items-center gap-2 flex-1">
+                            <MessageSquarePlus className="h-4 w-4" />
+                            <span>{categorizedResult.proposedName}</span>
                           </div>
-                        ))}
-                        {categorizedResult && (
-                          <div 
-                            className="flex items-center justify-between bg-white/10 border border-dashed border-white/20 rounded-lg px-3 py-2 text-sm text-white group hover:bg-white/20 transition-colors"
+                          <button 
+                            onClick={() => setCategorizedResult(null)} 
+                            className="ml-2 p-1 hover:bg-white/20 rounded transition-colors"
+                            data-testid="remove-custom-request"
                           >
-                            <div className="flex items-center gap-2 flex-1">
-                              <MessageSquarePlus className="h-4 w-4" />
-                              <span>{categorizedResult.proposedName}</span>
-                            </div>
-                            <button 
-                              onClick={() => setCategorizedResult(null)} 
-                              className="ml-2 p-1 hover:bg-white/20 rounded transition-colors"
-                              data-testid="remove-custom-request"
-                            >
-                              <Trash2 className="h-4 w-4" />
-                            </button>
-                          </div>
-                        )}
-                      </div>
-                    </AccordionContent>
-                  </AccordionItem>
-                </Accordion>
+                            <Trash2 className="h-4 w-4" />
+                          </button>
+                        </div>
+                      )}
+                    </div>
+                  )}
+                </div>
               </div>
             </motion.div>
           )}
