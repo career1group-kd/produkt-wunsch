@@ -2,6 +2,7 @@ import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
 import { categorizeProductRequest } from "./openai";
+import { Client } from "@hubspot/api-client";
 
 export async function registerRoutes(app: Express): Promise<Server> {
   // Categorize product request endpoint
@@ -48,23 +49,22 @@ export async function registerRoutes(app: Express): Promise<Server> {
       console.log("Kategorie 2:", produkt_wunsch_kategorie_2);
       console.log("Kategorie 3:", produkt_wunsch_kategorie_3);
 
-      // TODO: Implement actual HubSpot API integration here
-      // For now, just return success
-      // 
-      // Example:
-      // const hubspotClient = new hubspot.Client({ accessToken: process.env.HUBSPOT_API_KEY });
-      // await hubspotClient.crm.contacts.basicApi.update(contactId, {
-      //   properties: {
-      //     produkt_wunsch_kategorie_1,
-      //     produkt_wunsch_kategorie_2,
-      //     produkt_wunsch_kategorie_3
-      //   }
-      // });
+      const hubspotClient = new Client({ accessToken: process.env.HUBSPOT_API_KEY });
+      
+      await hubspotClient.crm.contacts.basicApi.update(contactId, {
+        properties: {
+          produkt_wunsch_kategorie_1,
+          produkt_wunsch_kategorie_2,
+          produkt_wunsch_kategorie_3
+        }
+      });
+
+      console.log("Successfully saved to HubSpot!");
 
       res.json({ 
         success: true,
         contactId,
-        message: "Data prepared for HubSpot (integration pending)"
+        message: "Successfully saved to HubSpot"
       });
     } catch (error: any) {
       console.error("HubSpot save error:", error);
