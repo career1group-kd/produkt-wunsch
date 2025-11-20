@@ -265,6 +265,19 @@ export default function ProductSelector() {
       const result = await response.json();
       
       alert(`✓ Erfolgreich gespeichert für Contact ${contactId}\n\nKategorie 1: ${hubspotData.produkt_wunsch_kategorie_1}\nKategorie 2: ${hubspotData.produkt_wunsch_kategorie_2}\n\nProdukte:\n${hubspotData.produkt_wunsch_kategorie_3}`);
+      
+      // Send postMessage to parent (HubSpot Custom App) to close iframe
+      window.parent.postMessage(
+        {
+          type: 'CUSTOM_APP_DONE',
+          data: {
+            status: 'completed',
+            contactId: contactId,
+            savedData: hubspotData
+          }
+        },
+        '*'
+      );
     } catch (error) {
       console.error("Save error:", error);
       alert("Fehler beim Speichern. Bitte versuchen Sie es erneut.");
