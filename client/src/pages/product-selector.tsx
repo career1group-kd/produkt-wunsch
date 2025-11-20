@@ -552,8 +552,8 @@ export default function ProductSelector() {
                   <span>Kurse wählen</span>
                 </h2>
 
-                <ScrollArea className="h-[60vh] pr-4">
-                  <div className="grid gap-2 pb-20">
+                <ScrollArea className="h-[60vh] pr-4 bg-transparent">
+                  <div className="grid gap-2 pb-20 bg-transparent">
                     {level2.items?.map((item) => {
                       const isSelected = selectedProducts.includes(item);
                       return (
