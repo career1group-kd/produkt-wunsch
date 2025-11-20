@@ -159,16 +159,6 @@ export default function ProductSelector() {
     <div className="min-h-screen bg-background text-foreground font-sans selection:bg-primary/10 pb-32">
       <div className="max-w-3xl mx-auto p-4 md:p-6 lg:p-8">
         
-        {/* Header / Context */}
-        <header className="mb-8">
-          <div>
-            <h1 className="text-2xl font-semibold tracking-tight">Produktwünsche erfassen</h1>
-            <p className="text-muted-foreground text-sm mt-1">
-              Deal ID: <span className="font-mono text-xs bg-muted px-1.5 py-0.5 rounded">{dealId}</span>
-            </p>
-          </div>
-        </header>
-
         {/* Search Bar */}
         <div className="relative mb-8 group">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground group-focus-within:text-primary transition-colors" />
