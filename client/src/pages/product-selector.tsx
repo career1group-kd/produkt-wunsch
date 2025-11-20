@@ -290,7 +290,7 @@ export default function ProductSelector() {
   }
 
   return (
-    <div className="min-h-screen bg-background text-foreground font-sans selection:bg-primary/10 pb-32">
+    <div className="min-h-screen bg-background text-foreground font-sans selection:bg-primary/10 pb-64">
       <div className="max-w-3xl mx-auto p-4 md:p-6 lg:p-8">
         
         {/* Search Bar */}
@@ -685,12 +685,12 @@ export default function ProductSelector() {
               initial={{ y: 100, opacity: 0 }}
               animate={{ y: 0, opacity: 1 }}
               exit={{ y: 100, opacity: 0 }}
-              className="fixed bottom-6 left-0 right-0 px-4 md:px-6 flex justify-center pointer-events-none z-50"
+              className="fixed bottom-0 left-0 right-0 z-50 bg-gradient-to-t from-zinc-100 to-zinc-50 dark:from-zinc-800 dark:to-zinc-900 border-t border-zinc-200 dark:border-zinc-700 shadow-2xl"
             >
-              <div className="bg-foreground text-background rounded-2xl shadow-2xl p-4 w-full max-w-2xl flex flex-col pointer-events-auto gap-4">
+              <div className="px-4 md:px-6 py-4 w-full max-w-4xl mx-auto flex flex-col gap-4">
                 
-                <div className="flex items-center justify-between border-b border-white/10 pb-3">
-                  <div className="text-sm font-medium">
+                <div className="flex items-center justify-between border-b border-zinc-200 dark:border-zinc-700 pb-3">
+                  <div className="text-sm font-medium text-foreground">
                     {selectedProducts.length} Produkte + {categorizedResult ? "1 Freitext" : "0 Freitext"}
                   </div>
                   <div className="flex gap-2">
@@ -719,7 +719,7 @@ export default function ProductSelector() {
                 <div className="w-full">
                   <button 
                     onClick={() => setIsSelectionExpanded(!isSelectionExpanded)}
-                    className="w-full flex items-center justify-between text-sm text-white hover:text-white/80 py-2 transition-colors"
+                    className="w-full flex items-center justify-between text-sm text-foreground hover:text-primary py-2 transition-colors font-medium"
                   >
                     <span>Auswahl anzeigen</span>
                     {isSelectionExpanded ? (
@@ -734,12 +734,12 @@ export default function ProductSelector() {
                       {selectedProducts.map(p => (
                         <div 
                           key={p} 
-                          className="flex items-center justify-between bg-white/10 rounded-lg px-3 py-2 text-sm text-white group hover:bg-white/20 transition-colors"
+                          className="flex items-center justify-between bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 rounded-lg px-3 py-2 text-sm text-foreground group hover:border-primary/50 transition-colors"
                         >
                           <span className="flex-1">{p}</span>
                           <button 
                             onClick={() => removeProduct(p)} 
-                            className="ml-2 p-1 hover:bg-white/20 rounded transition-colors"
+                            className="ml-2 p-1 hover:bg-zinc-100 dark:hover:bg-zinc-700 rounded transition-colors text-muted-foreground hover:text-destructive"
                             data-testid={`remove-${p}`}
                           >
                             <Trash2 className="h-4 w-4" />
@@ -748,7 +748,7 @@ export default function ProductSelector() {
                       ))}
                       {categorizedResult && (
                         <div 
-                          className="flex items-center justify-between bg-white/10 border border-dashed border-white/20 rounded-lg px-3 py-2 text-sm text-white group hover:bg-white/20 transition-colors"
+                          className="flex items-center justify-between bg-white dark:bg-zinc-800 border border-dashed border-zinc-300 dark:border-zinc-600 rounded-lg px-3 py-2 text-sm text-foreground group hover:border-primary/50 transition-colors"
                         >
                           <div className="flex items-center gap-2 flex-1">
                             <MessageSquarePlus className="h-4 w-4" />
@@ -756,7 +756,7 @@ export default function ProductSelector() {
                           </div>
                           <button 
                             onClick={() => setCategorizedResult(null)} 
-                            className="ml-2 p-1 hover:bg-white/20 rounded transition-colors"
+                            className="ml-2 p-1 hover:bg-zinc-100 dark:hover:bg-zinc-700 rounded transition-colors text-muted-foreground hover:text-destructive"
                             data-testid="remove-custom-request"
                           >
                             <Trash2 className="h-4 w-4" />
