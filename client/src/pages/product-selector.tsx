@@ -63,6 +63,7 @@ export default function ProductSelector() {
   
   const [searchTerm, setSearchTerm] = useState("");
   const [isLoading, setIsLoading] = useState(true);
+  const [showSuccessDialog, setShowSuccessDialog] = useState(false);
   const [isSelectionExpanded, setIsSelectionExpanded] = useState(false);
   
   // Flattened items for search
@@ -264,7 +265,8 @@ export default function ProductSelector() {
 
       const result = await response.json();
       
-      alert(`✓ Erfolgreich gespeichert für Contact ${contactId}\n\nKategorie 1: ${hubspotData.produkt_wunsch_kategorie_1}\nKategorie 2: ${hubspotData.produkt_wunsch_kategorie_2}\n\nProdukte:\n${hubspotData.produkt_wunsch_kategorie_3}`);
+      // Show success dialog
+      setShowSuccessDialog(true);
       
       // Send postMessage to parent (HubSpot Custom App) to close iframe
       window.parent.postMessage(
@@ -783,6 +785,45 @@ export default function ProductSelector() {
             </motion.div>
           )}
         </AnimatePresence>
+
+        {/* Success Dialog */}
+        <Dialog open={showSuccessDialog} onOpenChange={setShowSuccessDialog}>
+          <DialogContent className="sm:max-w-[500px] bg-white dark:bg-zinc-950 z-[60] border shadow-xl">
+            <DialogHeader>
+              <DialogTitle className="text-2xl text-center flex flex-col items-center gap-4 pt-4">
+                <div className="h-16 w-16 rounded-full bg-green-100 dark:bg-green-900/30 flex items-center justify-center">
+                  <Check className="h-8 w-8 text-green-600 dark:text-green-400" />
+                </div>
+                Erfolgreich gespeichert!
+              </DialogTitle>
+            </DialogHeader>
+            <div className="py-6 text-center space-y-4">
+              <p className="text-lg text-muted-foreground">
+                Die Produktwünsche wurden erfolgreich in HubSpot gespeichert.
+              </p>
+              <div className="bg-muted/30 rounded-lg p-4 text-sm text-left space-y-2">
+                <div>
+                  <span className="font-medium">Contact ID:</span> {contactId}
+                </div>
+                <div>
+                  <span className="font-medium">Produkte:</span> {selectedProducts.length} ausgewählt
+                  {categorizedResult && " + 1 Freitextwunsch"}
+                </div>
+              </div>
+              <p className="text-base text-muted-foreground pt-4">
+                Sie können dieses Fenster jetzt schließen.
+              </p>
+            </div>
+            <DialogFooter>
+              <Button 
+                onClick={() => setShowSuccessDialog(false)} 
+                className="w-full bg-primary hover:bg-primary/90"
+              >
+                Verstanden
+              </Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
 
       </div>
     </div>
