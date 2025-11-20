@@ -15,7 +15,9 @@ import {
   X,
   MessageSquarePlus,
   Wand2,
-  Loader2
+  Loader2,
+  Save,
+  Trash2
 } from "lucide-react";
 import { productHierarchy, Category } from "@/lib/products";
 import { Input } from "@/components/ui/input";
@@ -158,18 +160,13 @@ export default function ProductSelector() {
       <div className="max-w-3xl mx-auto p-4 md:p-6 lg:p-8">
         
         {/* Header / Context */}
-        <header className="mb-8 flex items-center justify-between">
+        <header className="mb-8">
           <div>
             <h1 className="text-2xl font-semibold tracking-tight">Produktwünsche erfassen</h1>
             <p className="text-muted-foreground text-sm mt-1">
               Deal ID: <span className="font-mono text-xs bg-muted px-1.5 py-0.5 rounded">{dealId}</span>
             </p>
           </div>
-          {(level1 || searchTerm || hasSelection) && (
-            <Button variant="ghost" size="sm" onClick={handleReset} className="text-muted-foreground hover:text-foreground">
-              Zurücksetzen
-            </Button>
-          )}
         </header>
 
         {/* Search Bar */}
@@ -445,13 +442,16 @@ export default function ProductSelector() {
                 animate={{ opacity: 1, x: 0 }}
                 exit={{ opacity: 0, x: -20 }}
               >
-                <button 
+                <Button 
                   onClick={() => setLevel1(null)}
-                  className="flex items-center text-sm text-muted-foreground hover:text-foreground mb-6 transition-colors"
+                  variant="outline"
+                  size="sm"
+                  className="mb-6"
+                  data-testid="button-back-to-overview"
                 >
-                  <ArrowLeft className="h-4 w-4 mr-1" />
+                  <ArrowLeft className="h-4 w-4 mr-2" />
                   Zurück zur Übersicht
-                </button>
+                </Button>
 
                 <h2 className="text-xl font-semibold mb-6 flex items-center gap-2">
                   <span className="text-muted-foreground font-normal">{level1.label}</span>
@@ -502,13 +502,16 @@ export default function ProductSelector() {
                 animate={{ opacity: 1, x: 0 }}
                 exit={{ opacity: 0, x: -20 }}
               >
-                 <button 
+                 <Button 
                   onClick={() => setLevel2(null)}
-                  className="flex items-center text-sm text-muted-foreground hover:text-foreground mb-6 transition-colors"
+                  variant="outline"
+                  size="sm"
+                  className="mb-6"
+                  data-testid="button-back-to-category"
                 >
-                  <ArrowLeft className="h-4 w-4 mr-1" />
+                  <ArrowLeft className="h-4 w-4 mr-2" />
                   Zurück zu {level1.label}
-                </button>
+                </Button>
 
                 <h2 className="text-xl font-semibold mb-6 flex items-center gap-2 flex-wrap">
                   <span className="text-muted-foreground font-normal">{level2.label}</span>
@@ -566,13 +569,26 @@ export default function ProductSelector() {
                   <div className="text-sm font-medium">
                     {selectedProducts.length} Produkte + {categorizedResult ? "1 Freitext" : "0 Freitext"}
                   </div>
-                  <Button 
-                    onClick={handleSave} 
-                    size="sm" 
-                    className="cursor-pointer rounded-lg px-6 font-semibold shadow-none bg-primary text-primary-foreground hover:bg-primary/90"
-                  >
-                    Speichern
-                  </Button>
+                  <div className="flex gap-2">
+                    <Button 
+                      onClick={handleReset} 
+                      size="sm" 
+                      variant="secondary"
+                      className="cursor-pointer rounded-lg shadow-none bg-gray-500 hover:bg-gray-600 text-white"
+                      data-testid="button-reset"
+                    >
+                      <Trash2 className="h-4 w-4" />
+                    </Button>
+                    <Button 
+                      onClick={handleSave} 
+                      size="sm" 
+                      className="cursor-pointer rounded-lg px-6 font-semibold shadow-none bg-green-600 hover:bg-green-700 text-white"
+                      data-testid="button-save"
+                    >
+                      <Save className="h-4 w-4 mr-2" />
+                      Speichern
+                    </Button>
+                  </div>
                 </div>
 
                 {/* Mini summary list */}
