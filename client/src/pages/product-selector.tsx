@@ -133,19 +133,62 @@ export default function ProductSelector() {
     }
   };
 
-  const handleSave = () => {
-    console.log("Saving to HubSpot:", {
-      contactId,
-      products: selectedProducts,
-      customRequest: categorizedResult
-    });
-    
-    const summary = [
-      ...selectedProducts,
-      categorizedResult ? `Sonderwunsch: ${categorizedResult.proposedName} (${categorizedResult.category} > ${categorizedResult.subcategory})` : null
-    ].filter(Boolean).join("\n");
+  const handleSave = async () => {
+    // Extract categories from selected products
+    const categoriesSet1 = new Set<string>();
+    const categoriesSet2 = new Set<string>();
+    const allProductTexts: string[] = [];
 
-    alert(`Gespeichert für Contact ${contactId}:\n\n${summary}`);
+    // Process standard selections
+    selectedProducts.forEach(productName => {
+      const productData = allProducts.find(p => p.item === productName);
+      if (productData) {
+        categoriesSet1.add(productData.path[0].label);
+        categoriesSet2.add(productData.path[1].label);
+        allProductTexts.push(productName);
+      }
+    });
+
+    // Process custom request if exists
+    if (categorizedResult) {
+      categoriesSet1.add(categorizedResult.category);
+      categoriesSet2.add(categorizedResult.subcategory);
+      allProductTexts.push(categorizedResult.proposedName);
+    }
+
+    // Prepare data for HubSpot
+    const hubspotData = {
+      contactId,
+      produkt_wunsch_kategorie_1: Array.from(categoriesSet1).join("; "),
+      produkt_wunsch_kategorie_2: Array.from(categoriesSet2).join("; "),
+      produkt_wunsch_kategorie_3: allProductTexts.join("\n")
+    };
+
+    console.log("Saving to HubSpot:", hubspotData);
+
+    try {
+      const response = await fetch("/api/save-to-hubspot", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify(hubspotData)
+      });
+
+      if (!response.ok) {
+        throw new Error("Failed to save to HubSpot");
+      }
+
+      const result = await response.json();
+      
+      alert(`✓ Erfolgreich gespeichert für Contact ${contactId}\n\nKategorie 1: ${hubspotData.produkt_wunsch_kategorie_1}\nKategorie 2: ${hubspotData.produkt_wunsch_kategorie_2}\n\nProdukte:\n${hubspotData.produkt_wunsch_kategorie_3}`);
+      
+      // Reset after successful save
+      handleReset();
+    } catch (error) {
+      console.error("Save error:", error);
+      alert("Fehler beim Speichern. Bitte versuchen Sie es erneut.");
+    }
   };
 
   const hasSelection = selectedProducts.length > 0 || !!categorizedResult;
