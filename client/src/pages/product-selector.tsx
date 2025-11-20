@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useSearch } from "wouter";
 import { motion, AnimatePresence } from "framer-motion";
 import { 
@@ -60,6 +60,7 @@ export default function ProductSelector() {
   } | null>(null);
   
   const [searchTerm, setSearchTerm] = useState("");
+  const [isLoading, setIsLoading] = useState(true);
   
   // Flattened items for search
   const allProducts = productHierarchy.flatMap(l1 => 
@@ -74,6 +75,84 @@ export default function ProductSelector() {
   const filteredProducts = searchTerm.length > 1 
     ? allProducts.filter(p => p.item.toLowerCase().includes(searchTerm.toLowerCase()))
     : [];
+
+  // Load existing contact data on mount
+  useEffect(() => {
+    const loadContactData = async () => {
+      if (!contactId || contactId === "DEMO-CONTACT-123") {
+        setIsLoading(false);
+        return;
+      }
+
+      try {
+        const response = await fetch(`/api/load-contact/${contactId}`);
+        
+        if (!response.ok) {
+          throw new Error("Failed to load contact");
+        }
+
+        const data = await response.json();
+        
+        // Parse kategorie_3 (product names separated by newlines)
+        const productNames = data.produkt_wunsch_kategorie_3
+          ? data.produkt_wunsch_kategorie_3.split("\n").map((p: string) => p.trim()).filter(Boolean)
+          : [];
+
+        // Separate standard products from custom requests
+        const standardProducts: string[] = [];
+        const customProducts: string[] = [];
+
+        productNames.forEach((productName: string) => {
+          // Check if this is a custom request (starts with "Sonderwunsch:")
+          if (productName.startsWith("Sonderwunsch:")) {
+            customProducts.push(productName);
+          } else {
+            // Check if product exists in hierarchy
+            const exists = allProducts.some(p => p.item === productName);
+            if (exists) {
+              standardProducts.push(productName);
+            } else {
+              // Treat as custom if not found in hierarchy
+              customProducts.push(productName);
+            }
+          }
+        });
+
+        setSelectedProducts(standardProducts);
+
+        // Handle custom request if exists (for now, we'll just take the first one)
+        // In the future, we might want to support multiple custom requests
+        if (customProducts.length > 0) {
+          const firstCustom = customProducts[0];
+          // Try to parse the custom request format
+          const match = firstCustom.match(/^Sonderwunsch:\s*(.+?)\s*\((.+?)\s*>\s*(.+?)\)$/);
+          if (match) {
+            setCategorizedResult({
+              proposedName: match[1],
+              category: match[2],
+              subcategory: match[3]
+            });
+          } else {
+            // Fallback: treat the whole thing as the product name
+            setCategorizedResult({
+              proposedName: firstCustom.replace("Sonderwunsch:", "").trim(),
+              category: "Spezialisierungen",
+              subcategory: "Sonstiges"
+            });
+          }
+        }
+
+        console.log("Loaded existing selections:", { standardProducts, customProducts });
+      } catch (error) {
+        console.error("Error loading contact data:", error);
+        // Continue without pre-loaded data
+      } finally {
+        setIsLoading(false);
+      }
+    };
+
+    loadContactData();
+  }, [contactId]);
 
   const toggleProduct = (product: string) => {
     setSelectedProducts(prev => 
@@ -153,7 +232,8 @@ export default function ProductSelector() {
     if (categorizedResult) {
       categoriesSet1.add(categorizedResult.category);
       categoriesSet2.add(categorizedResult.subcategory);
-      allProductTexts.push(categorizedResult.proposedName);
+      // Save custom request with special format for loading later
+      allProductTexts.push(`Sonderwunsch: ${categorizedResult.proposedName} (${categorizedResult.category} > ${categorizedResult.subcategory})`);
     }
 
     // Prepare data for HubSpot
@@ -182,9 +262,6 @@ export default function ProductSelector() {
       const result = await response.json();
       
       alert(`✓ Erfolgreich gespeichert für Contact ${contactId}\n\nKategorie 1: ${hubspotData.produkt_wunsch_kategorie_1}\nKategorie 2: ${hubspotData.produkt_wunsch_kategorie_2}\n\nProdukte:\n${hubspotData.produkt_wunsch_kategorie_3}`);
-      
-      // Reset after successful save
-      handleReset();
     } catch (error) {
       console.error("Save error:", error);
       alert("Fehler beim Speichern. Bitte versuchen Sie es erneut.");
@@ -197,6 +274,17 @@ export default function ProductSelector() {
   const currentDialogCategory = categorizedResult 
     ? productHierarchy.find(c => c.label === categorizedResult.category) 
     : null;
+
+  if (isLoading) {
+    return (
+      <div className="min-h-screen bg-background text-foreground font-sans selection:bg-primary/10 pb-32 flex items-center justify-center">
+        <div className="flex flex-col items-center gap-4">
+          <Loader2 className="h-8 w-8 animate-spin text-primary" />
+          <p className="text-muted-foreground">Lade bestehende Auswahl...</p>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen bg-background text-foreground font-sans selection:bg-primary/10 pb-32">
