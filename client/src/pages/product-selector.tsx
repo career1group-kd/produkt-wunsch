@@ -246,10 +246,10 @@ export default function ProductSelector() {
                             value={categorizedResult.category} 
                             onValueChange={(val) => setCategorizedResult({...categorizedResult, category: val})}
                           >
-                            <SelectTrigger>
+                            <SelectTrigger className="bg-white dark:bg-zinc-950">
                               <SelectValue />
                             </SelectTrigger>
-                            <SelectContent className="z-[60] bg-popover border shadow-md">
+                            <SelectContent className="z-[60] bg-white dark:bg-zinc-950 border shadow-xl">
                               {productHierarchy.map(cat => (
                                 <SelectItem key={cat.id} value={cat.label}>
                                   {cat.label}
