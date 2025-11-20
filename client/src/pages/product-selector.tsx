@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useSearch } from "wouter";
 import { motion, AnimatePresence } from "framer-motion";
 import { 
@@ -54,6 +54,7 @@ export default function ProductSelector() {
   const [categorizedResult, setCategorizedResult] = useState<{
     proposedName: string;
     category: string;
+    subcategory: string;
   } | null>(null);
   
   const [searchTerm, setSearchTerm] = useState("");
@@ -98,20 +99,36 @@ export default function ProductSelector() {
     
     setIsCategorizing(true);
     
-    // Simulate AI Categorization delay
+    // Simulate AI Categorization logic (Client-side keyword matching for prototype)
     setTimeout(() => {
       setIsCategorizing(false);
+      
+      const text = customRequestText.toLowerCase();
+      let bestMatchCategory = productHierarchy[4]; // Default to "Spezialisierungen"
+      let bestMatchSubcategory = bestMatchCategory.children?.[0];
+
+      // Simple heuristic for better demo results
+      if (text.includes("instagram") || text.includes("marketing") || text.includes("social") || text.includes("tiktok")) {
+        bestMatchCategory = productHierarchy.find(c => c.id === "marketing") || bestMatchCategory;
+        bestMatchSubcategory = bestMatchCategory.children?.find(c => c.id === "social") || bestMatchCategory.children?.[0];
+      } else if (text.includes("python") || text.includes("java") || text.includes("code") || text.includes("app")) {
+        bestMatchCategory = productHierarchy.find(c => c.id === "it-dev") || bestMatchCategory;
+        bestMatchSubcategory = bestMatchCategory.children?.find(c => c.id === "coding") || bestMatchCategory.children?.[0];
+      } else if (text.includes("management") || text.includes("leadership") || text.includes("scrum")) {
+        bestMatchCategory = productHierarchy.find(c => c.id === "management") || bestMatchCategory;
+        bestMatchSubcategory = bestMatchCategory.children?.[0];
+      }
+
       setCategorizedResult({
-        proposedName: customRequestText, // Default to input text, could be refined
-        category: "Spezialisierungen" // Default category
+        proposedName: customRequestText,
+        category: bestMatchCategory.label,
+        subcategory: bestMatchSubcategory?.label || ""
       });
-    }, 1500);
+    }, 1000);
   };
 
   const handleSaveCustomRequest = () => {
     if (categorizedResult) {
-      // Add to selection (simulating adding a new temporary product)
-      // In a real app, this would probably go to a separate list or create a real product
       setIsCustomRequestOpen(false);
     }
   };
@@ -125,13 +142,18 @@ export default function ProductSelector() {
     
     const summary = [
       ...selectedProducts,
-      categorizedResult ? `Sonderwunsch: ${categorizedResult.proposedName} (${categorizedResult.category})` : null
+      categorizedResult ? `Sonderwunsch: ${categorizedResult.proposedName} (${categorizedResult.category} > ${categorizedResult.subcategory})` : null
     ].filter(Boolean).join("\n");
 
     alert(`Gespeichert für Deal ${dealId}:\n\n${summary}`);
   };
 
   const hasSelection = selectedProducts.length > 0 || !!categorizedResult;
+
+  // Get subcategories for current selected main category in dialog
+  const currentDialogCategory = categorizedResult 
+    ? productHierarchy.find(c => c.label === categorizedResult.category) 
+    : null;
 
   return (
     <div className="min-h-screen bg-background text-foreground font-sans selection:bg-primary/10 pb-32">
@@ -211,12 +233,12 @@ export default function ProductSelector() {
                         {isCategorizing ? (
                           <>
                             <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                            Analysiere...
+                            Analysiere mit KI...
                           </>
                         ) : (
                           <>
                             <Wand2 className="mr-2 h-4 w-4" />
-                            Kategorisieren
+                            KI-Kategorisierung
                           </>
                         )}
                       </Button>
@@ -240,24 +262,58 @@ export default function ProductSelector() {
                           />
                         </div>
                         
-                        <div className="space-y-2">
-                          <Label htmlFor="category">Kategorie</Label>
-                          <Select 
-                            value={categorizedResult.category} 
-                            onValueChange={(val) => setCategorizedResult({...categorizedResult, category: val})}
-                          >
-                            <SelectTrigger className="bg-white dark:bg-zinc-950">
-                              <SelectValue />
-                            </SelectTrigger>
-                            <SelectContent className="z-[60] bg-white dark:bg-zinc-950 border shadow-xl">
-                              {productHierarchy.map(cat => (
-                                <SelectItem key={cat.id} value={cat.label}>
-                                  {cat.label}
-                                </SelectItem>
-                              ))}
-                              <SelectItem value="Sonstiges">Sonstiges</SelectItem>
-                            </SelectContent>
-                          </Select>
+                        <div className="grid grid-cols-2 gap-4">
+                          <div className="space-y-2">
+                            <Label htmlFor="category">Kategorie</Label>
+                            <Select 
+                              value={categorizedResult.category} 
+                              onValueChange={(val) => {
+                                // Reset subcategory when main category changes
+                                const newCat = productHierarchy.find(c => c.label === val);
+                                setCategorizedResult({
+                                  ...categorizedResult, 
+                                  category: val,
+                                  subcategory: newCat?.children?.[0]?.label || ""
+                                });
+                              }}
+                            >
+                              <SelectTrigger className="bg-white dark:bg-zinc-950">
+                                <SelectValue />
+                              </SelectTrigger>
+                              <SelectContent className="z-[60] bg-white dark:bg-zinc-950 border shadow-xl">
+                                {productHierarchy.map(cat => (
+                                  <SelectItem key={cat.id} value={cat.label}>
+                                    {cat.label}
+                                  </SelectItem>
+                                ))}
+                                <SelectItem value="Sonstiges">Sonstiges</SelectItem>
+                              </SelectContent>
+                            </Select>
+                          </div>
+
+                          <div className="space-y-2">
+                            <Label htmlFor="subcategory">Unterkategorie</Label>
+                            <Select 
+                              value={categorizedResult.subcategory} 
+                              onValueChange={(val) => setCategorizedResult({...categorizedResult, subcategory: val})}
+                              disabled={!currentDialogCategory?.children}
+                            >
+                              <SelectTrigger className="bg-white dark:bg-zinc-950">
+                                <SelectValue placeholder="Bitte wählen" />
+                              </SelectTrigger>
+                              <SelectContent className="z-[60] bg-white dark:bg-zinc-950 border shadow-xl">
+                                {currentDialogCategory?.children ? (
+                                  currentDialogCategory.children.map(sub => (
+                                    <SelectItem key={sub.id} value={sub.label}>
+                                      {sub.label}
+                                    </SelectItem>
+                                  ))
+                                ) : (
+                                  <SelectItem value="Sonstiges">Sonstiges</SelectItem>
+                                )}
+                              </SelectContent>
+                            </Select>
+                          </div>
                         </div>
                       </div>
                     </motion.div>
