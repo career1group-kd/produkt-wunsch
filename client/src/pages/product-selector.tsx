@@ -719,14 +719,14 @@ export default function ProductSelector() {
                 <div className="w-full">
                   <button 
                     onClick={() => setIsSelectionExpanded(!isSelectionExpanded)}
-                    className="w-full flex items-center justify-between text-sm text-foreground hover:text-primary py-2 transition-colors font-medium"
+                    className="w-full flex items-center gap-2 text-sm text-foreground hover:text-primary py-2 transition-colors font-medium"
                   >
-                    <span>Auswahl anzeigen</span>
                     {isSelectionExpanded ? (
                       <ChevronUp className="h-4 w-4" />
                     ) : (
                       <ChevronDown className="h-4 w-4" />
                     )}
+                    <span>Auswahl anzeigen</span>
                   </button>
                   
                   {isSelectionExpanded && (
