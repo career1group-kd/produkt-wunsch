@@ -184,7 +184,7 @@ export default function ProductSelector() {
                   <ChevronRight className="h-4 w-4 text-muted-foreground group-hover:text-primary" />
                 </button>
               </DialogTrigger>
-              <DialogContent className="sm:max-w-[500px] bg-background z-50">
+              <DialogContent className="sm:max-w-[500px] bg-white dark:bg-zinc-950 z-50 border shadow-xl">
                 <DialogHeader>
                   <DialogTitle>Individueller Produktwunsch</DialogTitle>
                 </DialogHeader>
@@ -249,7 +249,7 @@ export default function ProductSelector() {
                             <SelectTrigger>
                               <SelectValue />
                             </SelectTrigger>
-                            <SelectContent className="z-[60]">
+                            <SelectContent className="z-[60] bg-popover border shadow-md">
                               {productHierarchy.map(cat => (
                                 <SelectItem key={cat.id} value={cat.label}>
                                   {cat.label}
