@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import { useSearch } from "wouter";
 import { motion, AnimatePresence } from "framer-motion";
 import { 
@@ -94,37 +94,35 @@ export default function ProductSelector() {
     setSearchTerm("");
   };
 
-  const handleCategorize = () => {
+  const handleCategorize = async () => {
     if (!customRequestText.trim()) return;
     
     setIsCategorizing(true);
     
-    // Simulate AI Categorization logic (Client-side keyword matching for prototype)
-    setTimeout(() => {
-      setIsCategorizing(false);
-      
-      const text = customRequestText.toLowerCase();
-      let bestMatchCategory = productHierarchy[4]; // Default to "Spezialisierungen"
-      let bestMatchSubcategory = bestMatchCategory.children?.[0];
+    try {
+      const response = await fetch("/api/categorize", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify({
+          requestText: customRequestText,
+          categories: productHierarchy
+        })
+      });
 
-      // Simple heuristic for better demo results
-      if (text.includes("instagram") || text.includes("marketing") || text.includes("social") || text.includes("tiktok")) {
-        bestMatchCategory = productHierarchy.find(c => c.id === "marketing") || bestMatchCategory;
-        bestMatchSubcategory = bestMatchCategory.children?.find(c => c.id === "social") || bestMatchCategory.children?.[0];
-      } else if (text.includes("python") || text.includes("java") || text.includes("code") || text.includes("app")) {
-        bestMatchCategory = productHierarchy.find(c => c.id === "it-dev") || bestMatchCategory;
-        bestMatchSubcategory = bestMatchCategory.children?.find(c => c.id === "coding") || bestMatchCategory.children?.[0];
-      } else if (text.includes("management") || text.includes("leadership") || text.includes("scrum")) {
-        bestMatchCategory = productHierarchy.find(c => c.id === "management") || bestMatchCategory;
-        bestMatchSubcategory = bestMatchCategory.children?.[0];
+      if (!response.ok) {
+        throw new Error("Failed to categorize");
       }
 
-      setCategorizedResult({
-        proposedName: customRequestText,
-        category: bestMatchCategory.label,
-        subcategory: bestMatchSubcategory?.label || ""
-      });
-    }, 1000);
+      const result = await response.json();
+      setCategorizedResult(result);
+    } catch (error) {
+      console.error("Categorization error:", error);
+      alert("Fehler bei der Kategorisierung. Bitte versuchen Sie es erneut.");
+    } finally {
+      setIsCategorizing(false);
+    }
   };
 
   const handleSaveCustomRequest = () => {
