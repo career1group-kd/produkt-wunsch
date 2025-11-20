@@ -28,6 +28,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogFooter } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 
 const icons: Record<string, any> = {
   Briefcase,
@@ -712,26 +713,50 @@ export default function ProductSelector() {
                   </div>
                 </div>
 
-                {/* Mini summary list */}
-                <div className="flex gap-2 overflow-x-auto pb-1 scrollbar-none">
-                  {selectedProducts.map(p => (
-                    <Badge key={p} variant="outline" className="bg-white/10 text-white border-white/10 whitespace-nowrap flex items-center gap-1 pr-1">
-                      {p}
-                      <button onClick={() => removeProduct(p)} className="cursor-pointer hover:bg-white/20 rounded-full p-0.5 ml-1">
-                        <X className="h-3 w-3" />
-                      </button>
-                    </Badge>
-                  ))}
-                  {categorizedResult && (
-                    <Badge variant="outline" className="bg-white/10 text-white border-white/10 border-dashed whitespace-nowrap flex items-center gap-1 pr-1">
-                      <MessageSquarePlus className="h-3 w-3 mr-1" />
-                      {categorizedResult.proposedName}
-                      <button onClick={() => setCategorizedResult(null)} className="cursor-pointer hover:bg-white/20 rounded-full p-0.5 ml-1">
-                        <X className="h-3 w-3" />
-                      </button>
-                    </Badge>
-                  )}
-                </div>
+                {/* Selection Accordion */}
+                <Accordion type="single" collapsible className="w-full">
+                  <AccordionItem value="selection" className="border-0">
+                    <AccordionTrigger className="text-sm text-white hover:text-white/80 py-2 hover:no-underline">
+                      Auswahl anzeigen
+                    </AccordionTrigger>
+                    <AccordionContent className="pb-2">
+                      <div className="space-y-2 mt-2">
+                        {selectedProducts.map(p => (
+                          <div 
+                            key={p} 
+                            className="flex items-center justify-between bg-white/10 rounded-lg px-3 py-2 text-sm text-white group hover:bg-white/20 transition-colors"
+                          >
+                            <span className="flex-1">{p}</span>
+                            <button 
+                              onClick={() => removeProduct(p)} 
+                              className="ml-2 p-1 hover:bg-white/20 rounded transition-colors"
+                              data-testid={`remove-${p}`}
+                            >
+                              <Trash2 className="h-4 w-4" />
+                            </button>
+                          </div>
+                        ))}
+                        {categorizedResult && (
+                          <div 
+                            className="flex items-center justify-between bg-white/10 border border-dashed border-white/20 rounded-lg px-3 py-2 text-sm text-white group hover:bg-white/20 transition-colors"
+                          >
+                            <div className="flex items-center gap-2 flex-1">
+                              <MessageSquarePlus className="h-4 w-4" />
+                              <span>{categorizedResult.proposedName}</span>
+                            </div>
+                            <button 
+                              onClick={() => setCategorizedResult(null)} 
+                              className="ml-2 p-1 hover:bg-white/20 rounded transition-colors"
+                              data-testid="remove-custom-request"
+                            >
+                              <Trash2 className="h-4 w-4" />
+                            </button>
+                          </div>
+                        )}
+                      </div>
+                    </AccordionContent>
+                  </AccordionItem>
+                </Accordion>
               </div>
             </motion.div>
           )}
