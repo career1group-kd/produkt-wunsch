@@ -387,7 +387,7 @@ export default function ProductSelector() {
                           onClick={() => toggleProduct(res.item)}
                           className={`
                             flex items-center justify-between w-full p-4 rounded-lg border transition-all text-left group
-                            ${isSelected ? "border-primary bg-primary/5" : "bg-card hover:border-primary/50"}
+                            ${isSelected ? "border-primary bg-primary/5" : "bg-white dark:bg-zinc-900 hover:border-primary/50"}
                           `}
                         >
                           <div className="flex items-center gap-3">
@@ -446,7 +446,7 @@ export default function ProductSelector() {
                       onClick={() => setLevel1(cat)}
                       className={`
                         relative flex flex-col items-start p-6 rounded-xl border transition-all text-left group h-full
-                        ${selectedCount > 0 ? "border-primary/40 bg-primary/5" : "bg-card hover:border-primary/40 hover:shadow-md"}
+                        ${selectedCount > 0 ? "border-primary/40 bg-primary/5" : "bg-white dark:bg-zinc-900 hover:border-primary/40 hover:shadow-md"}
                       `}
                     >
                       {selectedCount > 0 && (
@@ -501,7 +501,7 @@ export default function ProductSelector() {
                         onClick={() => setLevel2(sub)}
                         className={`
                           relative flex items-center justify-between w-full p-5 rounded-xl border transition-all text-left group
-                          ${selectedCount > 0 ? "border-primary/40 bg-primary/5" : "bg-card hover:border-primary/40 hover:shadow-sm"}
+                          ${selectedCount > 0 ? "border-primary/40 bg-primary/5" : "bg-white dark:bg-zinc-900 hover:border-primary/40 hover:shadow-sm"}
                         `}
                       >
                         <div>
@@ -564,7 +564,7 @@ export default function ProductSelector() {
                             relative flex items-center w-full p-4 rounded-lg border transition-all text-left
                             ${isSelected 
                               ? "border-primary bg-primary/5 z-10" 
-                              : "border-border bg-card hover:border-primary/30 hover:bg-muted/30"
+                              : "border-border bg-white dark:bg-zinc-900 hover:border-primary/30 hover:bg-muted/30"
                             }
                           `}
                         >
