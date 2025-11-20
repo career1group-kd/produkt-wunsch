@@ -298,7 +298,7 @@ export default function ProductSelector() {
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground group-focus-within:text-primary transition-colors" />
           <Input 
             placeholder="Suche nach Kursen oder Themen..." 
-            className="pl-10 h-12 bg-muted/30 border-transparent focus:bg-background focus:border-primary/20 hover:bg-muted/50 transition-all shadow-sm"
+            className="pl-10 h-12 bg-white dark:bg-zinc-900 border-border focus:border-primary/20 hover:shadow-sm transition-all"
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
           />
@@ -312,7 +312,7 @@ export default function ProductSelector() {
                setIsCustomRequestOpen(open);
              }}>
               <DialogTrigger asChild>
-                <button className="w-full flex items-center justify-between p-4 rounded-xl border border-dashed border-border hover:border-primary/50 hover:bg-primary/5 transition-all group text-left">
+                <button className="w-full flex items-center justify-between p-4 rounded-xl border border-dashed border-border bg-white dark:bg-zinc-900 hover:border-primary/50 hover:shadow-sm transition-all group text-left">
                   <div className="flex items-center gap-3">
                     <div className="h-10 w-10 rounded-full bg-muted flex items-center justify-center group-hover:bg-primary/10 group-hover:text-primary transition-colors">
                       <MessageSquarePlus className="h-5 w-5" />
@@ -477,8 +477,8 @@ export default function ProductSelector() {
                           key={idx}
                           onClick={() => toggleProduct(res.item)}
                           className={`
-                            flex items-center justify-between w-full p-4 rounded-lg border transition-all text-left group
-                            ${isSelected ? "border-primary bg-primary/5" : "bg-white dark:bg-zinc-900 hover:border-primary/50"}
+                            flex items-center justify-between w-full p-4 rounded-lg border transition-all text-left group bg-white dark:bg-zinc-900
+                            ${isSelected ? "border-primary shadow-sm" : "hover:border-primary/50 hover:shadow-sm"}
                           `}
                         >
                           <div className="flex items-center gap-3">
@@ -504,7 +504,7 @@ export default function ProductSelector() {
                 ) : (
                   <div className="flex flex-col items-center justify-center py-12 text-muted-foreground gap-4">
                     <p>Keine Standard-Produkte gefunden.</p>
-                    <Button variant="outline" onClick={() => {
+                    <Button variant="outline" className="bg-white dark:bg-zinc-900" onClick={() => {
                       setSearchTerm("");
                       setIsCustomRequestOpen(true);
                     }}>
@@ -536,8 +536,8 @@ export default function ProductSelector() {
                       key={cat.id}
                       onClick={() => setLevel1(cat)}
                       className={`
-                        relative flex flex-col items-start p-6 rounded-xl border transition-all text-left group h-full
-                        ${selectedCount > 0 ? "border-primary/40 bg-primary/5" : "bg-white dark:bg-zinc-900 hover:border-primary/40 hover:shadow-md"}
+                        relative flex flex-col items-start p-6 rounded-xl border transition-all text-left group h-full bg-white dark:bg-zinc-900
+                        ${selectedCount > 0 ? "border-primary/40 shadow-sm" : "hover:border-primary/40 hover:shadow-md"}
                       `}
                     >
                       {selectedCount > 0 && (
@@ -570,7 +570,7 @@ export default function ProductSelector() {
                   onClick={() => setLevel1(null)}
                   variant="outline"
                   size="sm"
-                  className="mb-6"
+                  className="mb-6 bg-white dark:bg-zinc-900"
                   data-testid="button-back-to-overview"
                 >
                   <ArrowLeft className="h-4 w-4 mr-2" />
@@ -591,8 +591,8 @@ export default function ProductSelector() {
                         key={sub.id}
                         onClick={() => setLevel2(sub)}
                         className={`
-                          relative flex items-center justify-between w-full p-5 rounded-xl border transition-all text-left group
-                          ${selectedCount > 0 ? "border-primary/40 bg-primary/5" : "bg-white dark:bg-zinc-900 hover:border-primary/40 hover:shadow-sm"}
+                          relative flex items-center justify-between w-full p-5 rounded-xl border transition-all text-left group bg-white dark:bg-zinc-900
+                          ${selectedCount > 0 ? "border-primary/40 shadow-sm" : "hover:border-primary/40 hover:shadow-sm"}
                         `}
                       >
                         <div>
@@ -630,7 +630,7 @@ export default function ProductSelector() {
                   onClick={() => setLevel2(null)}
                   variant="outline"
                   size="sm"
-                  className="mb-6"
+                  className="mb-6 bg-white dark:bg-zinc-900"
                   data-testid="button-back-to-category"
                 >
                   <ArrowLeft className="h-4 w-4 mr-2" />
@@ -652,10 +652,10 @@ export default function ProductSelector() {
                           key={item}
                           onClick={() => toggleProduct(item)}
                           className={`
-                            relative flex items-center w-full p-4 rounded-lg border transition-all text-left
+                            relative flex items-center w-full p-4 rounded-lg border transition-all text-left bg-white dark:bg-zinc-900
                             ${isSelected 
-                              ? "border-primary bg-primary/5 z-10" 
-                              : "border-border bg-white dark:bg-zinc-900 hover:border-primary/30 hover:bg-muted/30"
+                              ? "border-primary shadow-sm z-10" 
+                              : "border-border hover:border-primary/30 hover:shadow-sm"
                             }
                           `}
                         >
@@ -685,7 +685,7 @@ export default function ProductSelector() {
               initial={{ y: 100, opacity: 0 }}
               animate={{ y: 0, opacity: 1 }}
               exit={{ y: 100, opacity: 0 }}
-              className="fixed bottom-0 left-0 right-0 z-50 bg-gradient-to-t from-zinc-100 to-zinc-50 dark:from-zinc-800 dark:to-zinc-900 border-t border-zinc-200 dark:border-zinc-700 shadow-2xl"
+              className="fixed bottom-0 left-0 right-0 z-50 bg-gradient-to-t from-zinc-200 to-zinc-100 dark:from-zinc-900 dark:to-zinc-800 border-t border-zinc-300 dark:border-zinc-600 shadow-2xl"
             >
               <div className="px-4 md:px-6 py-4 w-full max-w-4xl mx-auto flex flex-col gap-4">
                 
