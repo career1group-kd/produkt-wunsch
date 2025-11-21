@@ -1,0 +1,160 @@
+2025-11-21 21:22:38.35
+1c54b082
+User
+'x-hubspot-ratelimit-max': '190',
+2025-11-21 21:22:38.35
+1c54b082
+User
+nel: '{"success_fraction":0.01,"report_to":"cf-nel","max_age":604800}',
+2025-11-21 21:22:38.35
+1c54b082
+User
+},
+2025-11-21 21:22:38.35
+1c54b082
+User
+'x-hubspot-ratelimit-secondly': '19',
+2025-11-21 21:22:38.35
+1c54b082
+User
+connection: 'keep-alive',
+2025-11-21 21:22:38.35
+1c54b082
+User
+at fulfilled (/home/runner/workspace/node_modules/@hubspot/api-client/lib/codegen/crm/contacts/apis/BasicApi.js:5:58)
+2025-11-21 21:22:38.35
+1c54b082
+User
+message: 'resource not found',
+2025-11-21 21:22:38.35
+1c54b082
+User
+Message: An error occurred.
+2025-11-21 21:22:38.35
+1c54b082
+User
+server: 'cloudflare',
+2025-11-21 21:22:38.35
+1c54b082
+User
+'x-hubspot-ratelimit-secondly-remaining': '18'
+2025-11-21 21:22:38.35
+1c54b082
+User
+'cf-cache-status': 'DYNAMIC',
+2025-11-21 21:22:38.35
+1c54b082
+User
+}
+2025-11-21 21:22:38.35
+1c54b082
+User
+'cf-ray': '9a22e677acc139f4-YYZ',
+2025-11-21 21:22:38.35
+1c54b082
+User
+'x-hubspot-ratelimit-daily-remaining': '999177',
+2025-11-21 21:22:38.35
+1c54b082
+User
+code: 404,
+2025-11-21 21:22:38.35
+1c54b082
+User
+'strict-transport-security': 'max-age=31536000; includeSubDomains; preload',
+2025-11-21 21:22:38.35
+1c54b082
+User
+'report-to': '{"endpoints":[{"url":"https:\\/\\/a.nel.cloudflare.com\\/report\\/v4?s=gZmDyGK7CqqaI5E3Py9soqkjUCPN1Ma62NQvdQEIrptibr0dGlnccQ9aN7Rhi82U15zvEBxoMrEkNBd9o852n3zyGgQE8tiXQIhqxXVNwee2to7b09VU%2BksuNnEqU%2FGbkzq5YpZHNFnoeXEZ"}],"group":"cf-nel","max_age":604800}',
+2025-11-21 21:22:38.35
+1c54b082
+User
+'access-control-allow-credentials': 'false',
+2025-11-21 21:22:38.35
+1c54b082
+User
+'content-encoding': 'gzip',
+2025-11-21 21:22:38.35
+1c54b082
+User
+'transfer-encoding': 'chunked',
+2025-11-21 21:22:38.35
+1c54b082
+User
+'x-hubspot-ratelimit-daily': '1000000',
+2025-11-21 21:22:38.35
+1c54b082
+User
+'set-cookie': '__cf_bm=6.evoBQ2GvzmPDWPBUFaLnBS.jJLvZWLatbcn9YEfhE-1763756558-1.0.1.1-LPe4LkJMWYqFPCL5axzaXy_3oOuUbEVICUMH4FmPRFNCwY8Lsl5_6xP0vWuTrVeEsqZPbOftzyrXNCZwMltTd6aFM8qoYgOR29sGGeLPMug; path=/; expires=Fri, 21-Nov-25 20:52:38 GMT; domain=.hubapi.com; HttpOnly; Secure; SameSite=None',
+2025-11-21 21:22:38.35
+1c54b082
+User
+headers: {
+2025-11-21 21:22:38.35
+1c54b082
+User
+at BasicApiResponseProcessor. (/home/runner/workspace/node_modules/@hubspot/api-client/lib/codegen/crm/contacts/apis/BasicApi.js:372:23)
+2025-11-21 21:22:38.35
+1c54b082
+User
+'x-hubspot-ratelimit-interval-milliseconds': '10000',
+2025-11-21 21:22:38.35
+1c54b082
+User
+HubSpot save error: ApiException [Error]: HTTP-Code: 404
+2025-11-21 21:22:38.35
+1c54b082
+User
+'x-hubspot-correlation-id': 'ca757aac-2ab6-4a7f-9640-b72ce7cef1ee',
+2025-11-21 21:22:38.35
+1c54b082
+User
+at process.processTicksAndRejections (node:internal/process/task_queues:95:5) {
+2025-11-21 21:22:38.35
+1c54b082
+User
+body: {
+2025-11-21 21:22:38.35
+1c54b082
+User
+'x-hubspot-notfound': 'true',
+2025-11-21 21:22:38.35
+1c54b082
+User
+Headers: {"access-control-allow-credentials":"false","cf-cache-status":"DYNAMIC","cf-ray":"9a22e677acc139f4-YYZ","connection":"keep-alive","content-encoding":"gzip","content-type":"application/json;charset=utf-8","date":"Fri, 21 Nov 2025 20:22:38 GMT","nel":"{\"success_fraction\":0.01,\"report_to\":\"cf-nel\",\"max_age\":604800}","report-to":"{\"endpoints\":[{\"url\":\"https:\\/\\/a.nel.cloudflare.com\\/report\\/v4?s=gZmDyGK7CqqaI5E3Py9soqkjUCPN1Ma62NQvdQEIrptibr0dGlnccQ9aN7Rhi82U15zvEBxoMrEkNBd9o852n3zyGgQE8tiXQIhqxXVNwee2to7b09VU%2BksuNnEqU%2FGbkzq5YpZHNFnoeXEZ\"}],\"group\":\"cf-nel\",\"max_age\":604800}","server":"cloudflare","set-cookie":"__cf_bm=6.evoBQ2GvzmPDWPBUFaLnBS.jJLvZWLatbcn9YEfhE-1763756558-1.0.1.1-LPe4LkJMWYqFPCL5axzaXy_3oOuUbEVICUMH4FmPRFNCwY8Lsl5_6xP0vWuTrVeEsqZPbOftzyrXNCZwMltTd6aFM8qoYgOR29sGGeLPMug; path=/; expires=Fri, 21-Nov-25 20:52:38 GMT; domain=.hubapi.com; HttpOnly; Secure; SameSite=None","strict-transport-security":"max-age=31536000; includeSubDomains; preload","transfer-encoding":"chunked","vary":"origin, Accept-Encoding","x-hubspot-correlation-id":"ca757aac-2ab6-4a7f-9640-b72ce7cef1ee","x-hubspot-notfound":"true","x-hubspot-ratelimit-daily":"1000000","x-hubspot-ratelimit-daily-remaining":"999177","x-hubspot-ratelimit-interval-milliseconds":"10000","x-hubspot-ratelimit-max":"190","x-hubspot-ratelimit-remaining":"189","x-hubspot-ratelimit-secondly":"19","x-hubspot-ratelimit-secondly-remaining":"18"}
+2025-11-21 21:22:38.35
+1c54b082
+User
+'x-hubspot-ratelimit-remaining': '189',
+2025-11-21 21:22:38.35
+1c54b082
+User
+}
+2025-11-21 21:22:38.35
+1c54b082
+User
+vary: 'origin, Accept-Encoding',
+2025-11-21 21:22:38.35
+1c54b082
+User
+Body: {"status":"error","message":"resource not found","correlationId":"ca757aac-2ab6-4a7f-9640-b72ce7cef1ee"}
+2025-11-21 21:22:38.35
+1c54b082
+User
+at Generator.next ()
+2025-11-21 21:22:38.35
+1c54b082
+User
+correlationId: 'ca757aac-2ab6-4a7f-9640-b72ce7cef1ee'
+2025-11-21 21:22:38.35
+1c54b082
+User
+'content-type': 'application/json;charset=utf-8',
+2025-11-21 21:22:38.35
+1c54b082
+User
+date: 'Fri, 21 Nov 2025 20:22:38 GMT',
+2025-11-21 21:22:38.35
+1c54b082
+User
+status: 'error',
