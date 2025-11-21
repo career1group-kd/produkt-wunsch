@@ -92,6 +92,12 @@ export default function ProductSelector() {
         const response = await fetch(`/api/load-contact/${contactId}`);
         
         if (!response.ok) {
+          if (response.status === 404) {
+            console.error(`Contact ${contactId} nicht in HubSpot gefunden`);
+            alert(`⚠️ Contact ID nicht gefunden!\n\nDie Contact ID "${contactId}" existiert nicht in HubSpot.\n\nBitte verwenden Sie eine gültige HubSpot Contact ID in der URL:\n?contactId=IHRE-CONTACT-ID`);
+            setIsLoading(false);
+            return;
+          }
           throw new Error("Failed to load contact");
         }
 
@@ -260,7 +266,14 @@ export default function ProductSelector() {
       });
 
       if (!response.ok) {
-        throw new Error("Failed to save to HubSpot");
+        const errorData = await response.json().catch(() => ({}));
+        
+        if (response.status === 404) {
+          alert(`⚠️ Contact ID nicht gefunden!\n\nDie Contact ID "${contactId}" existiert nicht in HubSpot.\n\nBitte verwenden Sie eine gültige HubSpot Contact ID.`);
+          return;
+        }
+        
+        throw new Error(errorData.message || "Failed to save to HubSpot");
       }
 
       const result = await response.json();
