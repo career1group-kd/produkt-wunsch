@@ -3,6 +3,7 @@ import { createServer, type Server } from "http";
 import { storage } from "./storage";
 import { categorizeProductRequest } from "./openai";
 import { Client } from "@hubspot/api-client";
+import { productHierarchy } from "../shared/products";
 
 export async function registerRoutes(app: Express): Promise<Server> {
   // Categorize product request endpoint
@@ -62,6 +63,136 @@ export async function registerRoutes(app: Express): Promise<Server> {
       console.error("HubSpot load error:", error);
       res.status(500).json({ 
         error: "Failed to load contact from HubSpot",
+        message: error.message 
+      });
+    }
+  });
+
+  // Migrate legacy product wishes to new format
+  app.post("/api/migrate-product-wishes", async (req, res) => {
+    try {
+      const { contactId, legacyWishes } = req.body;
+
+      // Validation
+      if (!contactId) {
+        return res.status(400).json({ error: "contactId is required" });
+      }
+
+      if (!legacyWishes || typeof legacyWishes !== "string") {
+        return res.status(400).json({ error: "legacyWishes (string) is required" });
+      }
+
+      console.log("Migrating legacy wishes for contact:", contactId);
+      console.log("Legacy data:", legacyWishes);
+
+      // Parse legacy wishes (multiline text or semicolon-separated)
+      const wishLines = legacyWishes
+        .split(/[\n;]/)
+        .map(line => line.trim())
+        .filter(line => line.length > 0);
+
+      if (wishLines.length === 0) {
+        return res.status(400).json({ error: "No valid wishes found in legacyWishes" });
+      }
+
+      console.log("Parsed wish lines:", wishLines);
+
+      // Prepare categories in the format expected by categorizeProductRequest
+      const categoriesForAI = productHierarchy.map(cat => ({
+        label: cat.label,
+        children: cat.children?.map(sub => ({ label: sub.label }))
+      }));
+
+      // Categorize each wish using OpenAI
+      const categorizedWishes = [];
+      const failedWishes = [];
+      
+      for (const wish of wishLines) {
+        try {
+          const categorized = await categorizeProductRequest(wish, categoriesForAI);
+          categorizedWishes.push({
+            original: wish,
+            ...categorized
+          });
+        } catch (error: any) {
+          console.warn(`Could not categorize wish "${wish}":`, error);
+          // Track failed wishes but continue
+          failedWishes.push({ wish, error: error.message });
+          // Add to "Sonstiges" as fallback
+          categorizedWishes.push({
+            original: wish,
+            proposedName: wish,
+            category: "Sonstiges",
+            subcategory: "Sonstiges"
+          });
+        }
+      }
+
+      console.log("Categorized wishes:", categorizedWishes);
+      if (failedWishes.length > 0) {
+        console.warn("Some wishes failed categorization:", failedWishes);
+      }
+
+      // Build the new format
+      const categoriesSet1 = new Set<string>();
+      const categoriesSet2 = new Set<string>();
+      const allProductTexts: string[] = [];
+
+      categorizedWishes.forEach(wish => {
+        categoriesSet1.add(wish.category);
+        categoriesSet2.add(wish.subcategory);
+        allProductTexts.push(`${wish.proposedName} (${wish.category} > ${wish.subcategory})`);
+      });
+
+      const transformedData = {
+        produkt_wunsch_kategorie_1: Array.from(categoriesSet1).join("; "),
+        produkt_wunsch_kategorie_2: Array.from(categoriesSet2).join("; "),
+        produkt_wunsch_kategorie_3: allProductTexts.join("\n")
+      };
+
+      console.log("Transformed data:", transformedData);
+
+      // Save to HubSpot
+      try {
+        const hubspotClient = new Client({ accessToken: process.env.HUBSPOT_API_KEY });
+        
+        await hubspotClient.crm.contacts.basicApi.update(contactId, {
+          properties: transformedData
+        });
+
+        console.log("Successfully migrated and saved to HubSpot!");
+      } catch (hubspotError: any) {
+        console.error("HubSpot save error:", hubspotError);
+        return res.status(502).json({ 
+          error: "Failed to save to HubSpot",
+          message: hubspotError.message,
+          transformedData // Still return the transformed data for debugging
+        });
+      }
+
+      res.json({ 
+        success: true,
+        contactId,
+        transformedData,
+        originalWishCount: wishLines.length,
+        categorizedCount: categorizedWishes.length,
+        failedCount: failedWishes.length,
+        failedWishes: failedWishes.length > 0 ? failedWishes : undefined,
+        message: "Successfully migrated and saved to HubSpot"
+      });
+    } catch (error: any) {
+      console.error("Migration error:", error);
+      
+      // Check if it's an OpenAI timeout/service error
+      if (error.message?.includes("timeout") || error.message?.includes("OpenAI")) {
+        return res.status(503).json({ 
+          error: "AI categorization service unavailable",
+          message: error.message 
+        });
+      }
+      
+      res.status(500).json({ 
+        error: "Failed to migrate product wishes",
         message: error.message 
       });
     }
