@@ -85,6 +85,28 @@ export async function registerRoutes(app: Express): Promise<Server> {
       console.log("Migrating legacy wishes for contact:", contactId);
       console.log("Legacy data:", legacyWishes);
 
+      // First, verify the contact exists in HubSpot
+      try {
+        const hubspotClient = new Client({ accessToken: process.env.HUBSPOT_API_KEY });
+        await hubspotClient.crm.contacts.basicApi.getById(contactId, []);
+        console.log(`Contact ${contactId} verified in HubSpot`);
+      } catch (verifyError: any) {
+        console.error("Contact verification failed:", verifyError);
+        if (verifyError.code === 404 || verifyError.message?.includes("not found")) {
+          return res.status(404).json({ 
+            error: "Contact not found in HubSpot",
+            message: `Contact ID ${contactId} wurde nicht in HubSpot gefunden. Bitte überprüfen Sie:\n1. Ist die Contact ID korrekt?\n2. Hat der API-Key Zugriff auf diesen Contact?\n3. Wurde der Contact möglicherweise gelöscht?`,
+            contactId
+          });
+        }
+        // Other errors during verification
+        return res.status(502).json({
+          error: "Failed to verify contact in HubSpot",
+          message: verifyError.message,
+          contactId
+        });
+      }
+
       // Parse legacy wishes (multiline text or semicolon-separated)
       const wishLines = legacyWishes
         .split(/[\n;]/)
@@ -163,6 +185,17 @@ export async function registerRoutes(app: Express): Promise<Server> {
         console.log("Successfully migrated and saved to HubSpot!");
       } catch (hubspotError: any) {
         console.error("HubSpot save error:", hubspotError);
+        
+        // Check if it's a 404 - contact not found
+        if (hubspotError.code === 404 || hubspotError.message?.includes("not found")) {
+          return res.status(404).json({ 
+            error: "Contact not found in HubSpot",
+            message: `Contact ID ${contactId} wurde nicht in HubSpot gefunden. Bitte überprüfen Sie:\n1. Ist die Contact ID korrekt?\n2. Hat der API-Key Zugriff auf diesen Contact?\n3. Wurde der Contact möglicherweise gelöscht?`,
+            contactId,
+            transformedData // Still return the transformed data for debugging
+          });
+        }
+        
         return res.status(502).json({ 
           error: "Failed to save to HubSpot",
           message: hubspotError.message,
