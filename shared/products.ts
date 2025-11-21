@@ -260,5 +260,34 @@ export const productHierarchy: Category[] = [
         ]
       }
     ]
+  },
+  {
+    id: "formats",
+    label: "Unterrichtsformen & Features",
+    icon: "LayoutGrid",
+    children: [
+      {
+        id: "delivery-format",
+        label: "Unterrichtsform",
+        items: [
+          "Präsenzveranstaltung / Vor-Ort-Unterricht",
+          "Online-Live-Unterricht",
+          "Hybrid (Online + Präsenz)",
+          "Selbstlernkurs / E-Learning",
+          "Blended Learning"
+        ]
+      },
+      {
+        id: "special-features",
+        label: "Besondere Anforderungen",
+        items: [
+          "Kleingruppen-Unterricht",
+          "Einzelcoaching / 1:1",
+          "Firmeninternes Training",
+          "Individuelles Tempo",
+          "Barrierefreier Zugang"
+        ]
+      }
+    ]
   }
 ];
