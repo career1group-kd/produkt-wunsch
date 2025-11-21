@@ -36,7 +36,8 @@ const icons: Record<string, any> = {
   Code,
   Megaphone,
   Building2,
-  GraduationCap
+  GraduationCap,
+  LayoutGrid
 };
 
 export default function ProductSelector() {
