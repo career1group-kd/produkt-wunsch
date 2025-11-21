@@ -163,7 +163,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       categorizedWishes.forEach(wish => {
         categoriesSet1.add(wish.category);
         categoriesSet2.add(wish.subcategory);
-        allProductTexts.push(`${wish.proposedName} (${wish.category} > ${wish.subcategory})`);
+        allProductTexts.push(wish.proposedName);
       });
 
       const transformedData = {
