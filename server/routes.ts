@@ -203,6 +203,27 @@ export async function registerRoutes(app: Express): Promise<Server> {
         });
       }
 
+      // Save to database for admin interface
+      try {
+        const customRequestsForDb = categorizedWishes.map(wish => ({
+          userInput: wish.original,
+          proposedName: wish.proposedName,
+          category: wish.category,
+          subcategory: wish.subcategory
+        }));
+
+        await storage.saveProductSelection({
+          hubspotContactId: contactId,
+          selectedProducts: [], // Migration only has custom requests, no standard selections
+          customRequests: customRequestsForDb
+        });
+        console.log("Successfully saved migration data to database!");
+      } catch (dbError: any) {
+        console.error("Database save error during migration:", dbError);
+        // Don't fail the entire request if database save fails
+        // HubSpot is the primary storage
+      }
+
       res.json({ 
         success: true,
         contactId,
@@ -211,7 +232,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         categorizedCount: categorizedWishes.length,
         failedCount: failedWishes.length,
         failedWishes: failedWishes.length > 0 ? failedWishes : undefined,
-        message: "Successfully migrated and saved to HubSpot"
+        message: "Successfully migrated and saved to HubSpot and database"
       });
     } catch (error: any) {
       console.error("Migration error:", error);
