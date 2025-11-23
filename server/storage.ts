@@ -13,7 +13,14 @@ export interface IStorage {
   saveProductSelection(selection: InsertProductSelection): Promise<ProductSelection>;
   getProductSelectionsByContact(hubspotContactId: string): Promise<ProductSelection[]>;
   getAllProductSelections(): Promise<ProductSelection[]>;
-  getAllCustomRequests(): Promise<Array<{ contactId: string; customRequest: any; createdAt: Date }>>;
+  getAllCustomRequests(): Promise<Array<{ 
+    contactId: string; 
+    userInput: string;
+    proposedName: string;
+    category: string;
+    subcategory: string;
+    createdAt: string;
+  }>>;
 }
 
 export class MemStorage implements IStorage {
@@ -52,7 +59,14 @@ export class MemStorage implements IStorage {
     throw new Error("Not implemented in MemStorage");
   }
 
-  async getAllCustomRequests(): Promise<Array<{ contactId: string; customRequest: any; createdAt: Date }>> {
+  async getAllCustomRequests(): Promise<Array<{ 
+    contactId: string; 
+    userInput: string;
+    proposedName: string;
+    category: string;
+    subcategory: string;
+    createdAt: string;
+  }>> {
     throw new Error("Not implemented in MemStorage");
   }
 }
@@ -110,7 +124,14 @@ export class DbStorage implements IStorage {
       .orderBy(drizzleSql`${productSelections.createdAt} DESC`);
   }
 
-  async getAllCustomRequests(): Promise<Array<{ contactId: string; customRequest: any; createdAt: Date }>> {
+  async getAllCustomRequests(): Promise<Array<{ 
+    contactId: string; 
+    userInput: string;
+    proposedName: string;
+    category: string;
+    subcategory: string;
+    createdAt: string;
+  }>> {
     const selections = await db
       .select()
       .from(productSelections)
@@ -118,15 +139,32 @@ export class DbStorage implements IStorage {
       .orderBy(drizzleSql`${productSelections.createdAt} DESC`);
 
     // Flatten custom requests from all selections
-    const customRequests: Array<{ contactId: string; customRequest: any; createdAt: Date }> = [];
+    const customRequests: Array<{
+      contactId: string;
+      userInput: string;
+      proposedName: string;
+      category: string;
+      subcategory: string;
+      createdAt: string;
+    }> = [];
+    
     for (const selection of selections) {
       const requests = selection.customRequests as any[];
       if (Array.isArray(requests)) {
         for (const request of requests) {
+          // Only include requests with valid data
+          if (!request.userInput || !request.proposedName) {
+            console.warn(`Skipping request with missing data for contact ${selection.hubspotContactId}`);
+            continue;
+          }
+
           customRequests.push({
             contactId: selection.hubspotContactId,
-            customRequest: request,
-            createdAt: selection.createdAt,
+            userInput: request.userInput,
+            proposedName: request.proposedName,
+            category: request.category || "Spezialisierungen",
+            subcategory: request.subcategory || "Sonstiges",
+            createdAt: selection.createdAt.toISOString(),
           });
         }
       }
