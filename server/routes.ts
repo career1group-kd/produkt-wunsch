@@ -238,7 +238,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
         contactId, 
         produkt_wunsch_kategorie_1, 
         produkt_wunsch_kategorie_2, 
-        produkt_wunsch_kategorie_3 
+        produkt_wunsch_kategorie_3,
+        selectedProducts = [],
+        customRequests = []
       } = req.body;
 
       if (!contactId) {
@@ -249,9 +251,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
       console.log("Kategorie 1:", produkt_wunsch_kategorie_1);
       console.log("Kategorie 2:", produkt_wunsch_kategorie_2);
       console.log("Kategorie 3:", produkt_wunsch_kategorie_3);
+      console.log("Selected Products:", selectedProducts);
+      console.log("Custom Requests:", customRequests);
 
       const hubspotClient = new Client({ accessToken: process.env.HUBSPOT_API_KEY });
       
+      // Save to HubSpot
       await hubspotClient.crm.contacts.basicApi.update(contactId, {
         properties: {
           produkt_wunsch_kategorie_1,
@@ -262,10 +267,24 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       console.log("Successfully saved to HubSpot!");
 
+      // Save to database for admin interface
+      try {
+        await storage.saveProductSelection({
+          hubspotContactId: contactId,
+          selectedProducts,
+          customRequests
+        });
+        console.log("Successfully saved to database!");
+      } catch (dbError: any) {
+        console.error("Database save error:", dbError);
+        // Don't fail the entire request if database save fails
+        // HubSpot is the primary storage
+      }
+
       res.json({ 
         success: true,
         contactId,
-        message: "Successfully saved to HubSpot"
+        message: "Successfully saved to HubSpot and database"
       });
     } catch (error: any) {
       console.error("HubSpot save error:", error);

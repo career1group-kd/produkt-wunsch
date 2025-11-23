@@ -57,6 +57,7 @@ export default function ProductSelector() {
   const [customRequestText, setCustomRequestText] = useState("");
   const [isCategorizing, setIsCategorizing] = useState(false);
   const [categorizedResult, setCategorizedResult] = useState<{
+    userInput: string;
     proposedName: string;
     category: string;
     subcategory: string;
@@ -139,14 +140,17 @@ export default function ProductSelector() {
           const match = firstCustom.match(/^Sonderwunsch:\s*(.+?)\s*\((.+?)\s*>\s*(.+?)\)$/);
           if (match) {
             setCategorizedResult({
+              userInput: match[1], // Use proposedName as userInput when loading from HubSpot
               proposedName: match[1],
               category: match[2],
               subcategory: match[3]
             });
           } else {
             // Fallback: treat the whole thing as the product name
+            const cleanName = firstCustom.replace("Sonderwunsch:", "").trim();
             setCategorizedResult({
-              proposedName: firstCustom.replace("Sonderwunsch:", "").trim(),
+              userInput: cleanName,
+              proposedName: cleanName,
               category: "Spezialisierungen",
               subcategory: "Sonstiges"
             });
@@ -208,7 +212,10 @@ export default function ProductSelector() {
       }
 
       const result = await response.json();
-      setCategorizedResult(result);
+      setCategorizedResult({
+        userInput: customRequestText,
+        ...result
+      });
     } catch (error) {
       console.error("Categorization error:", error);
       alert("Fehler bei der Kategorisierung. Bitte versuchen Sie es erneut.");
@@ -247,15 +254,22 @@ export default function ProductSelector() {
       allProductTexts.push(`Sonderwunsch: ${categorizedResult.proposedName} (${categorizedResult.category} > ${categorizedResult.subcategory})`);
     }
 
-    // Prepare data for HubSpot
-    const hubspotData = {
+    // Prepare data for HubSpot and database
+    const saveData = {
       contactId,
       produkt_wunsch_kategorie_1: Array.from(categoriesSet1).join("; "),
       produkt_wunsch_kategorie_2: Array.from(categoriesSet2).join("; "),
-      produkt_wunsch_kategorie_3: allProductTexts.join("\n")
+      produkt_wunsch_kategorie_3: allProductTexts.join("\n"),
+      selectedProducts,
+      customRequests: categorizedResult ? [{
+        userInput: categorizedResult.userInput,
+        proposedName: categorizedResult.proposedName,
+        category: categorizedResult.category,
+        subcategory: categorizedResult.subcategory
+      }] : []
     };
 
-    console.log("Saving to HubSpot:", hubspotData);
+    console.log("Saving to HubSpot and database:", saveData);
 
     try {
       const response = await fetch("/api/save-to-hubspot", {
@@ -263,7 +277,7 @@ export default function ProductSelector() {
         headers: {
           "Content-Type": "application/json"
         },
-        body: JSON.stringify(hubspotData)
+        body: JSON.stringify(saveData)
       });
 
       if (!response.ok) {
@@ -289,7 +303,7 @@ export default function ProductSelector() {
           data: {
             status: 'completed',
             contactId: contactId,
-            savedData: hubspotData
+            savedData: saveData
           }
         },
         '*'
