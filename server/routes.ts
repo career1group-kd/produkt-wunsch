@@ -316,6 +316,158 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Admin: Get all custom requests
+  app.get("/api/admin/custom-requests", async (req, res) => {
+    try {
+      const allRequests = await storage.getAllCustomRequests();
+      
+      res.json({ 
+        customRequests: allRequests,
+        count: allRequests.length
+      });
+    } catch (error: any) {
+      console.error("Error fetching custom requests:", error);
+      res.status(500).json({ 
+        error: "Failed to fetch custom requests",
+        message: error.message 
+      });
+    }
+  });
+
+  // Admin: Group similar custom requests using AI
+  app.post("/api/admin/group-requests", async (req, res) => {
+    try {
+      const { customRequests } = req.body;
+
+      if (!customRequests || !Array.isArray(customRequests)) {
+        return res.status(400).json({ error: "customRequests array is required" });
+      }
+
+      console.log(`Grouping ${customRequests.length} custom requests...`);
+
+      // Import grouping function
+      const { groupCustomRequests } = await import("./openai");
+      const groups = await groupCustomRequests(customRequests, productHierarchy);
+
+      console.log(`Created ${groups.length} groups`);
+
+      res.json({ 
+        groups,
+        groupCount: groups.length
+      });
+    } catch (error: any) {
+      console.error("Error grouping requests:", error);
+      res.status(500).json({ 
+        error: "Failed to group requests",
+        message: error.message 
+      });
+    }
+  });
+
+  // Admin: Apply grouped changes to HubSpot
+  app.post("/api/admin/apply-groups", async (req, res) => {
+    try {
+      const { groups } = req.body;
+
+      if (!groups || !Array.isArray(groups)) {
+        return res.status(400).json({ error: "groups array is required" });
+      }
+
+      console.log(`Applying ${groups.length} groups to HubSpot...`);
+
+      const hubspotClient = new Client({ accessToken: process.env.HUBSPOT_API_KEY });
+      const updatedContactIds = new Set<string>();
+      const newCategories = new Set<string>();
+
+      // Process each group
+      for (const group of groups) {
+        const { groupName, suggestedCategory, suggestedSubcategory, requests } = group;
+
+        // Track new categories
+        if (group.isNewCategory || group.isNewSubcategory) {
+          newCategories.add(`${suggestedCategory} > ${suggestedSubcategory}`);
+        }
+
+        // Update each contact in the group
+        for (const request of requests) {
+          // Validate request data
+          if (!request.contactId || !request.userInput) {
+            console.error(`Invalid request data:`, request);
+            continue; // Skip invalid requests
+          }
+
+          try {
+            // Load current contact data
+            const contact = await hubspotClient.crm.contacts.basicApi.getById(
+              request.contactId,
+              ["produkt_wunsch_kategorie_1", "produkt_wunsch_kategorie_2", "produkt_wunsch_kategorie_3"]
+            );
+
+            const currentCat1 = contact.properties.produkt_wunsch_kategorie_1 || "";
+            const currentCat2 = contact.properties.produkt_wunsch_kategorie_2 || "";
+            const currentCat3 = contact.properties.produkt_wunsch_kategorie_3 || "";
+
+            // Remove custom request from cat3 and add structured product
+            const cat3Lines = currentCat3.split("\n").filter(line => {
+              // Remove lines that match this custom request
+              return !line.includes(request.userInput) && 
+                     !line.includes(request.proposedName) &&
+                     !line.startsWith("Sonderwunsch:");
+            });
+
+            // Add the new structured product
+            cat3Lines.push(groupName);
+
+            // Update categories
+            const cat1Set = new Set(currentCat1.split(";").map(c => c.trim()).filter(Boolean));
+            const cat2Set = new Set(currentCat2.split(";").map(c => c.trim()).filter(Boolean));
+
+            cat1Set.add(suggestedCategory);
+            cat2Set.add(suggestedSubcategory);
+
+            const updatedData = {
+              produkt_wunsch_kategorie_1: Array.from(cat1Set).join("; "),
+              produkt_wunsch_kategorie_2: Array.from(cat2Set).join("; "),
+              produkt_wunsch_kategorie_3: cat3Lines.join("\n")
+            };
+
+            // Update HubSpot
+            await hubspotClient.crm.contacts.basicApi.update(request.contactId, {
+              properties: updatedData
+            });
+
+            // Update database
+            await storage.saveProductSelection({
+              hubspotContactId: request.contactId,
+              selectedProducts: cat3Lines,
+              customRequests: [] // Clear custom requests as they're now structured
+            });
+
+            updatedContactIds.add(request.contactId);
+            console.log(`Updated contact ${request.contactId}`);
+          } catch (contactError: any) {
+            console.error(`Error updating contact ${request.contactId}:`, contactError);
+            // Continue with other contacts
+          }
+        }
+      }
+
+      res.json({ 
+        success: true,
+        updatedContacts: updatedContactIds.size,
+        groupsApplied: groups.length,
+        newCategories: Array.from(newCategories),
+        message: `Successfully updated ${updatedContactIds.size} contacts in HubSpot`
+      });
+    } catch (error: any) {
+      console.error("Error applying groups:", error);
+      res.status(500).json({ 
+        error: "Failed to apply groups",
+        message: error.message 
+      });
+    }
+  });
+
   const httpServer = createServer(app);
 
   return httpServer;
